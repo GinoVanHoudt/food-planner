@@ -2,6 +2,7 @@ import {
   GoogleAuthProvider,
   getRedirectResult,
   onAuthStateChanged,
+  signInWithCredential,
   signInWithPopup,
   signInWithRedirect,
   signOut as firebaseSignOut,
@@ -76,12 +77,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // The auth emulator accepts an unsigned Google ID token, so tests (and browsers that can't open
+  // popups) can sign in without the emulator's account picker.
+  const signInForTesting = useCallback(async (email: string) => {
+    setError(null);
+    const idToken = JSON.stringify({ sub: email, email, email_verified: true });
+    try {
+      await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
+    } catch (signInError) {
+      setError(describeError(signInError));
+    }
+  }, []);
+
   // Listeners are reset by onAuthStateChanged once the sign-out has actually happened.
   const signOut = useCallback(() => firebaseSignOut(auth), []);
 
   const value = useMemo(
-    () => ({ status, user, error, signIn, signOut }),
-    [status, user, error, signIn, signOut],
+    () => ({
+      status,
+      user,
+      error,
+      signIn,
+      signInForTesting: usesEmulators ? signInForTesting : undefined,
+      signOut,
+    }),
+    [status, user, error, signIn, signInForTesting, signOut],
   );
 
   return <AuthContext value={value}>{children}</AuthContext>;

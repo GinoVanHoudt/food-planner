@@ -9,8 +9,10 @@ import { showToast } from "../../ui/toast";
 import { useCatalog } from "../ingredients/catalog";
 import { usePlan } from "../planner/plan";
 import { useRecipes } from "../recipes/recipes";
+import { useSections } from "../settings/sections";
 import { buildList } from "./buildList";
 import s from "./GenerateSheet.module.css";
+import { existingSection } from "./sectionGroups";
 import { replaceGeneratedItems, useShopping } from "./shopping";
 
 const PRESETS = [
@@ -34,14 +36,23 @@ export function GenerateSheet({ open, onClose, onCreated }: GenerateSheetProps) 
   const recipes = useRecipes();
   const catalog = useCatalog();
   const shopping = useShopping();
+  const sections = useSections();
   // The current list must be loaded, or its generated items would not be replaced.
   const loading = plan.loading || recipes.loading || catalog.loading || shopping.loading;
 
-  const { sectionOf, isAlwaysAtHome } = catalog;
+  const { sectionOf: catalogSection, isAlwaysAtHome } = catalog;
   const result = useMemo(
     () =>
-      buildList({ days: plan.days, recipes: recipes.byId, from, to, sectionOf, isAlwaysAtHome }),
-    [plan.days, recipes.byId, from, to, sectionOf, isAlwaysAtHome],
+      buildList({
+        days: plan.days,
+        recipes: recipes.byId,
+        from,
+        to,
+        // A deleted section counts as none.
+        sectionOf: (name) => existingSection(catalogSection(name), sections),
+        isAlwaysAtHome,
+      }),
+    [plan.days, recipes.byId, from, to, catalogSection, sections, isAlwaysAtHome],
   );
   const replacesItems = shopping.items.some((item) => !item.manual);
 

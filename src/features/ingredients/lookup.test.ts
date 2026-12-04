@@ -10,7 +10,7 @@ const entries: CatalogEntry[] = [
   { id: "éclair", name: "éclair", sectionId: "bakery" },
   { id: "olive oil", name: "olive oil", always: true },
 ];
-const catalog = catalogLookup(entries, "other");
+const catalog = catalogLookup(entries);
 
 describe("catalogLookup", () => {
   it("finds ingredients whatever their case, spacing or slashes", () => {
@@ -19,9 +19,9 @@ describe("catalogLookup", () => {
     expect(catalog.isAlwaysAtHome("  SALT ")).toBe(true);
   });
 
-  it("falls back for unknown ingredients and missing fields", () => {
-    expect(catalog.sectionOf("lasagna")).toBe("other");
-    expect(catalog.sectionOf("salt/pepper")).toBe("other");
+  it("has no section or always for unknown ingredients and missing fields", () => {
+    expect(catalog.sectionOf("lasagna")).toBeUndefined();
+    expect(catalog.sectionOf("salt/pepper")).toBeUndefined();
     expect(catalog.isAlwaysAtHome("red onion")).toBe(false);
     expect(catalog.isAlwaysAtHome("lasagna")).toBe(false);
     expect(catalog.has("lasagna")).toBe(false);

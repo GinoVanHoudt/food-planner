@@ -48,9 +48,11 @@ export function replaceGeneratedItems(
   persist(batch.commit(), "Creating the list");
 }
 
-export function addManualItem(ingredient: Ingredient, sectionId: string) {
+/** Adds an item by hand and returns its id. */
+export function addManualItem(ingredient: Ingredient, sectionId: string | null): string {
+  const ref = doc(itemsRef());
   persist(
-    setDoc(doc(itemsRef()), {
+    setDoc(ref, {
       name: ingredient.name,
       amounts: toAmounts(ingredient),
       sectionId,
@@ -60,6 +62,7 @@ export function addManualItem(ingredient: Ingredient, sectionId: string) {
     }),
     "Adding item",
   );
+  return ref.id;
 }
 
 export function setChecked(itemId: string, checked: boolean) {

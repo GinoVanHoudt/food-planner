@@ -7,7 +7,8 @@ import type { Recipe } from "../recipes/recipes";
 export interface GeneratedItem {
   name: string;
   amounts: Amount[];
-  sectionId: string;
+  /** The store section; null until one is picked for this ingredient. */
+  sectionId: string | null;
   /** Names of the recipes that need this ingredient. */
   sources: string[];
 }
@@ -17,7 +18,7 @@ interface BuildListInput {
   recipes: Map<string, Recipe>;
   from: DayKey;
   to: DayKey;
-  sectionOf: (name: string) => string;
+  sectionOf: (name: string) => string | null | undefined;
   /** Ingredients that are always at home, like salt, are left out. */
   isAlwaysAtHome: (name: string) => boolean;
 }
@@ -62,7 +63,7 @@ export function buildList({ days, recipes, from, to, sectionOf, isAlwaysAtHome }
     items.push({
       name: need.name,
       amounts,
-      sectionId: sectionOf(need.name),
+      sectionId: sectionOf(need.name) ?? null,
       sources: need.sources,
     });
   }

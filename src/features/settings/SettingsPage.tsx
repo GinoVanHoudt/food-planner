@@ -9,7 +9,7 @@ import { OrderedListEditor } from "../../ui/OrderedListEditor";
 import { useAuth } from "../auth/useAuth";
 import { setAlwaysAtHome, useCatalog } from "../ingredients/catalog";
 import { useInstallPrompt } from "../pwa/useInstallPrompt";
-import { OTHER_SECTION_ID, saveSections, useSections } from "./sections";
+import { NEW_SECTION_PLACEHOLDER, saveSections, useSections } from "./sections";
 import s from "./SettingsPage.module.css";
 import { useTheme, type ThemePreference } from "./useTheme";
 
@@ -40,9 +40,8 @@ export function SettingsPage() {
               <OrderedListEditor
                 items={sections}
                 onSave={saveSections}
-                fixedId={OTHER_SECTION_ID}
                 noun="section"
-                placeholder="New section, e.g. Spices"
+                placeholder={NEW_SECTION_PLACEHOLDER}
               />
             </Card>
             <Card title="Always at home">

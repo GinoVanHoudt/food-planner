@@ -4,7 +4,6 @@ import { db } from "../../lib/firebase";
 import { liveCollection, useLive } from "../../lib/live";
 import { persist } from "../../lib/persist";
 import { cleanName, ingredientKey } from "../../lib/units";
-import { OTHER_SECTION_ID } from "../settings/sections";
 import { catalogLookup, unknownIngredients } from "./lookup";
 
 /**
@@ -24,22 +23,16 @@ const catalogStore = liveCollection<CatalogEntry>(catalogRef);
 
 export function useCatalog() {
   const { data, loading } = useLive(catalogStore);
-  return useMemo(
-    () => ({
-      ...catalogLookup(data, OTHER_SECTION_ID),
-      loading,
-    }),
-    [data, loading],
-  );
+  return useMemo(() => ({ ...catalogLookup(data), loading }), [data, loading]);
 }
 
-/** Adds names that are not in the catalog yet (in section "Other"). */
+/** Adds names that are not in the catalog yet, without a store section. */
 export function rememberIngredients(names: string[], isKnown: (name: string) => boolean) {
   const unknown = unknownIngredients(names, isKnown);
   if (unknown.size === 0) return;
   const batch = writeBatch(db);
   for (const [key, name] of unknown) {
-    batch.set(doc(catalogRef(), key), { name, sectionId: OTHER_SECTION_ID }, { merge: true });
+    batch.set(doc(catalogRef(), key), { name }, { merge: true });
   }
   persist(batch.commit(), "Saving ingredients");
 }

@@ -103,7 +103,10 @@ vp run seed you@example.com      # terminal 2: member + sample recipes and plan
 vp run dev:emulators             # terminal 2: http://localhost:5173
 ```
 
-Sign in through the emulator’s fake Google screen with **Add new account** and the same email.
+Sign in with **Sign in as test account (emulator)** on the sign-in page (only shown against the
+emulators; it defaults to `you@example.com`), or through the emulator’s fake Google screen with
+**Add new account** and the same email. If `java` is not on the `PATH`, set `JAVA_HOME` and add
+`$JAVA_HOME/bin` to the `PATH` before `vp run emulators`. The emulators keep no data between runs.
 
 **Against your real project**: create `.env.local` (git-ignored) with:
 

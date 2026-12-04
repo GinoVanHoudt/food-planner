@@ -72,12 +72,12 @@ const recipes = {
 };
 
 const sections: Record<string, string> = {
-  onion: "produce",
-  garlic: "produce",
-  "bell pepper": "produce",
-  "cherry tomatoes": "produce",
-  "chicken breast": "meat",
-  parmesan: "dairy",
+  onion: "fruit-veg",
+  garlic: "fruit-veg",
+  "bell pepper": "fruit-veg",
+  "cherry tomatoes": "fruit-veg",
+  "chicken breast": "meat-fish",
+  parmesan: "dairy-eggs",
   pasta: "pantry",
   rice: "pantry",
   "kidney beans": "pantry",

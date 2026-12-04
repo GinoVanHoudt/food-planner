@@ -1,30 +1,23 @@
 import { doc, setDoc } from "firebase/firestore";
-import { useMemo } from "react";
 import { db } from "../../lib/firebase";
-import { withFallback } from "../../lib/group";
+import { addNamed, type NamedItem } from "../../lib/list";
 import { liveDocument, useLive } from "../../lib/live";
 import { persist } from "../../lib/persist";
 
-export interface Section {
-  id: string;
-  name: string;
-}
+export type Section = NamedItem;
 
-/** The catch-all section. It always exists and cannot be deleted. */
-export const OTHER_SECTION_ID = "other";
+export const NEW_SECTION_PLACEHOLDER = "New section, e.g. Spices";
 
-const OTHER_SECTION: Section = { id: OTHER_SECTION_ID, name: "Other" };
-
+/** Used until the sections are first edited. Ids are made from the names (`idFromName`). */
 const DEFAULT_SECTIONS: Section[] = [
-  { id: "produce", name: "Fruit & veg" },
-  { id: "bakery", name: "Bread & bakery" },
-  { id: "meat", name: "Meat & fish" },
-  { id: "dairy", name: "Dairy & eggs" },
+  { id: "fruit-veg", name: "Fruit & veg" },
+  { id: "bread-bakery", name: "Bread & bakery" },
+  { id: "meat-fish", name: "Meat & fish" },
+  { id: "dairy-eggs", name: "Dairy & eggs" },
   { id: "pantry", name: "Pantry" },
   { id: "frozen", name: "Frozen" },
   { id: "drinks", name: "Drinks" },
   { id: "household", name: "Household" },
-  OTHER_SECTION,
 ];
 
 const sectionsRef = () => doc(db, "settings", "sections");
@@ -33,12 +26,19 @@ const sectionsStore = liveDocument<{ sections: Section[] }>(sectionsRef);
 /** Store sections in walking order. Falls back to defaults until they are first edited. */
 export function useSections(): Section[] {
   const { data } = useLive(sectionsStore);
-  return useMemo(() => withFallback(data?.sections ?? DEFAULT_SECTIONS, OTHER_SECTION), [data]);
+  return data?.sections ?? DEFAULT_SECTIONS;
 }
 
 export function saveSections(sections: Section[]) {
-  persist(
-    setDoc(sectionsRef(), { sections: withFallback(sections, OTHER_SECTION) }),
-    "Saving sections",
-  );
+  persist(setDoc(sectionsRef(), { sections }), "Saving sections");
+}
+
+/**
+ * Adds a section called `name` at the end of the walking order and returns its id. A section with
+ * that name already there is reused.
+ */
+export function addSection(sections: Section[], name: string): string {
+  const added = addNamed(sections, name);
+  if (added.items !== sections) saveSections(added.items);
+  return added.id;
 }

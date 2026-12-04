@@ -22,7 +22,7 @@ const curry = recipe("Curry", 2, [
 const recipes = new Map([chili, curry].map((item) => [item.id, item]));
 
 const sections: Record<string, string> = { onion: "produce", "minced beef": "meat" };
-const sectionOf = (name: string) => sections[name.toLowerCase()] ?? "other";
+const sectionOf = (name: string): string | undefined => sections[name.toLowerCase()];
 const nothingAtHome = () => false;
 
 function plan(...days: DayPlan[]) {
@@ -30,7 +30,7 @@ function plan(...days: DayPlan[]) {
 }
 
 describe("buildList", () => {
-  it("merges ingredients across recipes in lower case, scaled to the planned servings", () => {
+  it("merges ingredients across recipes in lower case, scaled to the planned servings, without a section when there is none", () => {
     const days = plan(
       { id: "2026-10-26", dinner: { recipes: [{ recipeId: "Chili", servings: 4 }], note: "" } },
       { id: "2026-10-27", lunch: { recipes: [{ recipeId: "Curry", servings: 4 }], note: "" } },
@@ -50,7 +50,7 @@ describe("buildList", () => {
       {
         name: "coconut milk",
         amounts: [{ quantity: 800, unit: "ml" }],
-        sectionId: "other",
+        sectionId: null,
         sources: ["curry"],
       },
       {
@@ -68,7 +68,7 @@ describe("buildList", () => {
       {
         name: "salt",
         amounts: [{ quantity: null, unit: "" }],
-        sectionId: "other",
+        sectionId: null,
         sources: ["chili"],
       },
     ]);

@@ -61,12 +61,3 @@
   border-color: var(--accent);
   outline: none;
 }
-
-.add {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.add input {
-  min-width: 0;
-}

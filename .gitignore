@@ -26,6 +26,10 @@ dist-ssr
 !.vscode/settings.json
 !.vscode/extensions.json
 
+# Claude Code: only the shared launch config is committed
+.claude/*
+!.claude/launch.json
+
 # Local caches and Firebase emulator output
 .pnpm-store
 *-debug.log

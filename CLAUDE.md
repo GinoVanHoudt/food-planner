@@ -34,6 +34,33 @@ Always finish with `vp check` and `vp test`; CI runs both before deploying.
 The project is small and simple enough to skip branches and PRs: when asked to commit and push,
 commit straight to `main` and push it (which deploys).
 
+## Testing in the app (emulators)
+
+UI changes can be tested end-to-end without touching the real data:
+
+1. Start the emulators in the background with the sandbox disabled (they need Java and open
+   ports): `vp run emulators`, with `JAVA_HOME` set and `$JAVA_HOME/bin` on the `PATH` if `java`
+   is not. Wait until `127.0.0.1:8080` (Firestore) and `127.0.0.1:9099` (Auth) answer.
+2. `vp run seed you@example.com` (sandboxed, with `allowed_domains` `127.0.0.1:8080` and
+   `127.0.0.1:9099`) adds the member, recipes, a plan and catalog entries. The emulators keep no
+   data, so seed after every start. Scripts with `--emulator` talk to it the same way.
+3. Start the dev server with the Browser pane: `preview_start` with the `dev-emulators`
+   configuration in `.claude/launch.json` (`vp run dev:emulators` on port 5173).
+4. Sign in with **Sign in as test account (emulator)** (`signInForTesting`: an unsigned Google
+   credential the auth emulator accepts). The Google popup does not work in the Browser pane: it
+   opens in the same tab and never returns.
+5. Show the Browser pane (`show_pane` "preview") before taking screenshots: in a hidden pane
+   animations stall, so screenshots lag behind the DOM. `get_page_text` and `find` are reliable.
+
+Stop the dev server (`preview_stop`) and the emulators task when done.
+
+**One-off data scripts** (`scripts/*.ts`) print what they would do and only write with `--apply`.
+Try them on the emulator first, then dry-run them against the real project with the user's
+`gcloud` login (sandbox disabled):
+`FIRESTORE_TOKEN=$(gcloud auth print-access-token) vpx scripts/<script>.ts --project <project-id>`
+(`gcloud projects list` shows the id). Never `--apply` to the real project without the user's
+explicit go-ahead.
+
 ## Layout
 
 ```
@@ -64,6 +91,12 @@ src/
   shopping items by name. They remember the store section and whether the ingredient is `always` at
   home (salt, olive oil): generated lists leave those out. Items are marked from the shopping item
   sheet and un-marked in Settings.
+- **Store sections** have no default or catch-all: every section can be deleted, and section ids
+  are made from the name (`idFromName` in `lib/list.ts`). Ingredients without a section (or with a
+  deleted one) show in a "No section" group at the top of the shopping list. Adding an item by hand
+  whose ingredient has no section opens the item sheet to pick or create one (`SectionPicker`).
+  `scripts/rename-section-ids.ts` moved the old `other` section (renamed Fridge) to name-based ids;
+  `scripts/seed-legacy-sections.ts` adds old-style sections to the emulator to test it.
 - **Names** of recipes, ingredients and shopping items are saved in lower case with
   `cleanName` (`lib/units.ts`), because phones capitalise the first letter and computers don't, and
   shown with `capitalize`. Their inputs set `autoCapitalize="off"`. Tags are lower case too.
@@ -99,7 +132,7 @@ plan/{YYYY-MM-DD}      { lunch?: Slot, dinner?: Slot }
 ingredients/{key}      { name, sectionId?, always? }                     remembered store section, always at home
 settings/sections      { sections[{id, name}] }                          store walking order
 settings/shopping      { from, to }                                      range of the current list
-shoppingItems/{id}     { name, amounts[], sectionId, checked, manual, sources[] }
+shoppingItems/{id}     { name, amounts[], sectionId|null, checked, manual, sources[] }
 cards/{id}             { name, format: 'qr'|'ean13', value }             store loyalty cards
 ```
 

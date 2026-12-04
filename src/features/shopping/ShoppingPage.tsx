@@ -11,7 +11,6 @@ import {
 import { AnimatePresence, motion } from "motion/react";
 import { useState, type FormEvent } from "react";
 import { formatRange } from "../../lib/dates";
-import { groupInOrder } from "../../lib/group";
 import { plural } from "../../lib/plural";
 import { byName } from "../../lib/sort";
 import { MAX_NAME_LENGTH, parseIngredientLine } from "../../lib/units";
@@ -25,12 +24,19 @@ import { PageHeader } from "../../ui/PageHeader";
 import { Sheet } from "../../ui/Sheet";
 import { CardsSheet } from "../cards/CardsSheet";
 import { useCatalog } from "../ingredients/catalog";
-import { OTHER_SECTION_ID, useSections } from "../settings/sections";
+import { useSections } from "../settings/sections";
 import { GenerateSheet } from "./GenerateSheet";
 import { ItemRow } from "./ItemRow";
 import { ItemSheet } from "./ItemSheet";
+import { existingSection, groupBySection } from "./sectionGroups";
 import { addManualItem, deleteItems, useShopping } from "./shopping";
 import s from "./ShoppingPage.module.css";
+
+/** The item whose sheet is open; `isNew` when it was just added without a known section. */
+interface OpenItem {
+  id: string;
+  isNew: boolean;
+}
 
 export function ShoppingPage() {
   const { items, range, loading } = useShopping();
@@ -41,21 +47,24 @@ export function ShoppingPage() {
   const [confirmClear, setConfirmClear] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [cardsOpen, setCardsOpen] = useState(false);
-  const [optionsFor, setOptionsFor] = useState<string | null>(null);
+  const [openItem, setOpenItem] = useState<OpenItem | null>(null);
   const [newItem, setNewItem] = useState("");
 
   const toBuy = items.filter((item) => !item.checked).sort(byName);
   const inCart = items.filter((item) => item.checked).sort(byName);
-  // In store walking order; items in a deleted section show under "Other".
-  const groups = groupInOrder(toBuy, sections, (item) => item.sectionId, OTHER_SECTION_ID);
+  const groups = groupBySection(toBuy, sections);
 
   const addItem = (event: FormEvent) => {
     event.preventDefault();
     const parsed = parseIngredientLine(newItem);
     if (!parsed.name) return;
-    addManualItem(parsed, sectionOf(parsed.name));
+    const sectionId = existingSection(sectionOf(parsed.name), sections);
+    const id = addManualItem(parsed, sectionId);
+    // Ask for the section of an ingredient that has none yet.
+    if (!sectionId) setOpenItem({ id, isNew: true });
     setNewItem("");
   };
+  const showOptions = (id: string) => setOpenItem({ id, isNew: false });
 
   return (
     <>
@@ -135,7 +144,7 @@ export function ShoppingPage() {
                 <ListGroup key={section.id} title={section.name} count={sectionItems.length}>
                   <AnimatePresence initial={false}>
                     {sectionItems.map((item) => (
-                      <ItemRow key={item.id} item={item} onOptions={() => setOptionsFor(item.id)} />
+                      <ItemRow key={item.id} item={item} onOptions={() => showOptions(item.id)} />
                     ))}
                   </AnimatePresence>
                 </ListGroup>
@@ -181,7 +190,7 @@ export function ShoppingPage() {
                           <ItemRow
                             key={item.id}
                             item={item}
-                            onOptions={() => setOptionsFor(item.id)}
+                            onOptions={() => showOptions(item.id)}
                           />
                         ))}
                       </AnimatePresence>
@@ -197,9 +206,10 @@ export function ShoppingPage() {
       <GenerateSheet open={generateOpen} onClose={() => setGenerateOpen(false)} />
       <CardsSheet open={cardsOpen} onClose={() => setCardsOpen(false)} />
       <ItemSheet
-        item={items.find((item) => item.id === optionsFor) ?? null}
+        item={items.find((item) => item.id === openItem?.id) ?? null}
         sections={sections}
-        onClose={() => setOptionsFor(null)}
+        isNew={openItem?.isNew}
+        onClose={() => setOpenItem(null)}
       />
       <Sheet open={optionsOpen} onClose={() => setOptionsOpen(false)} title="List options">
         <div className={s.options}>

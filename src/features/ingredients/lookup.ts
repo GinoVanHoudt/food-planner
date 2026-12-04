@@ -4,9 +4,9 @@ import type { CatalogEntry } from "./catalog";
 
 /**
  * Finds ingredients in the catalog by name, whatever their case or spacing. Unknown ingredients
- * are in the `fallbackSectionId` section and not always at home.
+ * have no section and are not always at home.
  */
-export function catalogLookup(entries: CatalogEntry[], fallbackSectionId: string) {
+export function catalogLookup(entries: CatalogEntry[]) {
   const byKey = new Map(entries.map((entry) => [entry.id, entry]));
   const find = (name: string) => byKey.get(ingredientKey(name));
   return {
@@ -16,7 +16,7 @@ export function catalogLookup(entries: CatalogEntry[], fallbackSectionId: string
       .filter((entry) => entry.always)
       .map((entry) => entry.name)
       .sort(compareNames),
-    sectionOf: (name: string) => find(name)?.sectionId ?? fallbackSectionId,
+    sectionOf: (name: string): string | undefined => find(name)?.sectionId,
     isAlwaysAtHome: (name: string) => Boolean(find(name)?.always),
     has: (name: string) => find(name) !== undefined,
   };

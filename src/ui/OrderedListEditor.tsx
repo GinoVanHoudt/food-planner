@@ -1,39 +1,30 @@
-import { GripVertical, Plus, X } from "lucide-react";
+import { GripVertical, X } from "lucide-react";
 import { Reorder, useDragControls } from "motion/react";
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { insertBefore, moveItem } from "../lib/list";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { addNamed, moveItem, type NamedItem } from "../lib/list";
+import { AddNameForm, MAX_LIST_NAME_LENGTH } from "./AddNameForm";
 import { IconButton } from "./Button";
-import { Input } from "./Field";
 import s from "./OrderedListEditor.module.css";
-
-export interface ListItem {
-  id: string;
-  name: string;
-}
 
 interface OrderedListEditorProps {
   /** The saved list; changes from the other device show up unless a drag is in progress. */
-  items: ListItem[];
-  onSave: (items: ListItem[]) => void;
-  /** The catch-all item: it cannot be deleted and new items are added before it. */
-  fixedId: string;
+  items: NamedItem[];
+  onSave: (items: NamedItem[]) => void;
   /** What an item is called in labels, e.g. "section". */
   noun: string;
   placeholder: string;
 }
 
-/** A list of names to add, rename, delete and drag into order. */
+/** A list of names to add, rename, delete and drag into order. New names are added at the end. */
 export function OrderedListEditor({
   items: saved,
   onSave,
-  fixedId,
   noun,
   placeholder,
 }: OrderedListEditorProps) {
   const [items, setItems] = useState(saved);
   const [syncedWith, setSyncedWith] = useState(saved);
   const [dragging, setDragging] = useState(false);
-  const [newName, setNewName] = useState("");
   const itemsRef = useRef(items);
   useEffect(() => {
     itemsRef.current = items;
@@ -45,7 +36,7 @@ export function OrderedListEditor({
     setItems(saved);
   }
 
-  const commit = (next: ListItem[]) => {
+  const commit = (next: NamedItem[]) => {
     setItems(next);
     onSave(next);
   };
@@ -55,12 +46,9 @@ export function OrderedListEditor({
     if (next !== items) commit(next);
   };
 
-  const add = (event: FormEvent) => {
-    event.preventDefault();
-    const name = newName.trim();
-    if (!name) return;
-    commit(insertBefore(items, { id: crypto.randomUUID().slice(0, 8), name }, fixedId));
-    setNewName("");
+  const add = (name: string) => {
+    const next = addNamed(items, name).items;
+    if (next !== items) commit(next);
   };
 
   return (
@@ -71,7 +59,6 @@ export function OrderedListEditor({
             key={item.id}
             item={item}
             noun={noun}
-            deletable={item.id !== fixedId}
             onDragStart={() => setDragging(true)}
             onDragEnd={() => {
               setDragging(false);
@@ -87,25 +74,14 @@ export function OrderedListEditor({
           />
         ))}
       </Reorder.Group>
-      <form className={s.add} onSubmit={add}>
-        <Input
-          value={newName}
-          onChange={(event) => setNewName(event.target.value)}
-          placeholder={placeholder}
-          aria-label={`New ${noun} name`}
-        />
-        <IconButton type="submit" label={`Add ${noun}`} disabled={!newName.trim()}>
-          <Plus />
-        </IconButton>
-      </form>
+      <AddNameForm noun={noun} placeholder={placeholder} onAdd={add} />
     </div>
   );
 }
 
 interface ItemRowProps {
-  item: ListItem;
+  item: NamedItem;
   noun: string;
-  deletable: boolean;
   onDragStart: () => void;
   onDragEnd: () => void;
   onMove: (offset: number) => void;
@@ -113,16 +89,7 @@ interface ItemRowProps {
   onDelete: () => void;
 }
 
-function ItemRow({
-  item,
-  noun,
-  deletable,
-  onDragStart,
-  onDragEnd,
-  onMove,
-  onRename,
-  onDelete,
-}: ItemRowProps) {
+function ItemRow({ item, noun, onDragStart, onDragEnd, onMove, onRename, onDelete }: ItemRowProps) {
   const dragControls = useDragControls();
 
   const onHandleKeyDown = (event: KeyboardEvent) => {
@@ -155,6 +122,7 @@ function ItemRow({
         key={item.name}
         className={s.name}
         defaultValue={item.name}
+        maxLength={MAX_LIST_NAME_LENGTH}
         aria-label={`Name of ${noun} ${item.name}`}
         onBlur={(event) => {
           const name = event.target.value.trim();
@@ -163,11 +131,9 @@ function ItemRow({
         }}
         onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
       />
-      {deletable && (
-        <IconButton label={`Delete ${item.name}`} onClick={onDelete}>
-          <X />
-        </IconButton>
-      )}
+      <IconButton label={`Delete ${item.name}`} onClick={onDelete}>
+        <X />
+      </IconButton>
     </Reorder.Item>
   );
 }

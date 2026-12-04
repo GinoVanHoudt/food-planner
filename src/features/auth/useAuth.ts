@@ -8,6 +8,8 @@ export interface AuthContextValue {
   user: User | null;
   error: string | null;
   signIn: () => Promise<void>;
+  /** Only against the emulators: signs in as any Google account without a popup, for testing. */
+  signInForTesting?: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 

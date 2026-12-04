@@ -1,20 +1,22 @@
 import { House, Trash } from "lucide-react";
 import { capitalize, formatAmounts } from "../../lib/units";
 import { Button } from "../../ui/Button";
-import { Chip, ChipRow } from "../../ui/Chip";
 import { Sheet } from "../../ui/Sheet";
 import { setAlwaysAtHome } from "../ingredients/catalog";
 import type { Section } from "../settings/sections";
 import s from "./ItemSheet.module.css";
+import { SectionPicker } from "./SectionPicker";
 import { deleteItems, moveToSection, type ShoppingItem } from "./shopping";
 
 interface ItemSheetProps {
   item: ShoppingItem | null;
   sections: Section[];
+  /** Just added and its ingredient has no section yet: ask for one, without "Remove from list". */
+  isNew?: boolean;
   onClose: () => void;
 }
 
-export function ItemSheet({ item, sections, onClose }: ItemSheetProps) {
+export function ItemSheet({ item, sections, isNew = false, onClose }: ItemSheetProps) {
   return (
     <Sheet open={item !== null} onClose={onClose} title={capitalize(item?.name ?? "")}>
       {item && (
@@ -28,22 +30,16 @@ export function ItemSheet({ item, sections, onClose }: ItemSheetProps) {
             </p>
           )}
           <div className={s.group}>
-            <h3 className={s.heading}>Store section</h3>
+            <h3 className={s.heading}>{isNew ? "Which store section?" : "Store section"}</h3>
             <p className={s.hint}>Remembered for this ingredient in future lists.</p>
-            <ChipRow>
-              {sections.map((section) => (
-                <Chip
-                  key={section.id}
-                  selected={section.id === item.sectionId}
-                  onClick={() => {
-                    moveToSection(item, section.id);
-                    onClose();
-                  }}
-                >
-                  {section.name}
-                </Chip>
-              ))}
-            </ChipRow>
+            <SectionPicker
+              sections={sections}
+              selectedId={item.sectionId}
+              onPick={(sectionId) => {
+                moveToSection(item, sectionId);
+                onClose();
+              }}
+            />
           </div>
           <div className={s.group}>
             <Button
@@ -58,16 +54,18 @@ export function ItemSheet({ item, sections, onClose }: ItemSheetProps) {
             </Button>
             <p className={s.hint}>Like salt or olive oil: it won't be put on the list again.</p>
           </div>
-          <Button
-            variant="danger"
-            icon={<Trash />}
-            onClick={() => {
-              deleteItems([item]);
-              onClose();
-            }}
-          >
-            Remove from list
-          </Button>
+          {!isNew && (
+            <Button
+              variant="danger"
+              icon={<Trash />}
+              onClick={() => {
+                deleteItems([item]);
+                onClose();
+              }}
+            >
+              Remove from list
+            </Button>
+          )}
         </div>
       )}
     </Sheet>

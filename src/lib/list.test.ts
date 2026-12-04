@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { insertBefore, moveItem } from "./list";
+import { addNamed, idFromName, moveItem } from "./list";
 
 describe("moveItem", () => {
   const items = ["a", "b", "c"];
@@ -16,18 +16,41 @@ describe("moveItem", () => {
   });
 });
 
-describe("insertBefore", () => {
-  const fridge = { id: "fridge", name: "Fridge" };
-  const other = { id: "other", name: "Other" };
-  const cellar = { id: "cellar", name: "Cellar" };
-
-  it("adds the item before the one with the id", () => {
-    expect(insertBefore([fridge, other], cellar, "other")).toEqual([fridge, cellar, other]);
-    expect(insertBefore([other, fridge], cellar, "other")).toEqual([cellar, other, fridge]);
+describe("idFromName", () => {
+  it("makes a lower-case id with dashes and without accents", () => {
+    expect(idFromName("Fridge")).toBe("fridge");
+    expect(idFromName("  Fruit & veg ")).toBe("fruit-veg");
+    expect(idFromName("Crème fraîche")).toBe("creme-fraiche");
   });
 
-  it("adds the item at the end when there is no such item", () => {
-    expect(insertBefore([fridge], cellar, "other")).toEqual([fridge, cellar]);
-    expect(insertBefore([], cellar, "other")).toEqual([cellar]);
+  it("adds a number when the id is taken", () => {
+    expect(idFromName("Fridge", ["fridge"])).toBe("fridge-2");
+    expect(idFromName("Fridge", ["fridge", "fridge-2"])).toBe("fridge-3");
+  });
+
+  it("falls back to a fixed id for names without letters or digits", () => {
+    expect(idFromName("&")).toBe("item");
+  });
+});
+
+describe("addNamed", () => {
+  const fridge = { id: "fridge", name: "Fridge" };
+  const bakery = { id: "bakery", name: "Bakery" };
+
+  it("adds an item at the end with an id from its name", () => {
+    expect(addNamed([fridge, bakery], " Frozen food ")).toEqual({
+      items: [fridge, bakery, { id: "frozen-food", name: "Frozen food" }],
+      id: "frozen-food",
+    });
+  });
+
+  it("keeps ids unique", () => {
+    const renamed = { id: "frozen", name: "Freezer" };
+    expect(addNamed([renamed], "Frozen").id).toBe("frozen-2");
+  });
+
+  it("reuses an item with the same name in any case", () => {
+    const items = [fridge, bakery];
+    expect(addNamed(items, "BAKERY ")).toEqual({ items, id: "bakery" });
   });
 });
