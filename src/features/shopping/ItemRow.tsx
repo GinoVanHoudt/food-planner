@@ -1,4 +1,4 @@
-import { EllipsisVertical } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { cx } from "../../lib/cx";
@@ -72,8 +72,8 @@ export function ItemRow({ item, onOptions }: ItemRowProps) {
           </span>
           <span className={s.amount}>{formatAmounts(item.amounts)}</span>
         </button>
-        <IconButton label={`Options for ${item.name}`} onClick={onOptions}>
-          <EllipsisVertical />
+        <IconButton label={`Edit ${item.name}`} onClick={onOptions}>
+          <Pencil />
         </IconButton>
       </div>
     </motion.li>
