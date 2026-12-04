@@ -75,7 +75,7 @@ export function PlanPage() {
       <GenerateSheet
         open={generateOpen}
         onClose={() => setGenerateOpen(false)}
-        onCreated={() => navigate("/shopping")}
+        onCreated={() => navigate("/")}
       />
     </>
   );

@@ -6,9 +6,9 @@ import { useShopping } from "../features/shopping/shopping";
 import s from "./NavBar.module.css";
 
 const TABS = [
-  { to: "/", label: "Plan", icon: CalendarDays },
+  { to: "/plan", label: "Plan", icon: CalendarDays },
   { to: "/recipes", label: "Recipes", icon: BookOpen },
-  { to: "/shopping", label: "Shop", icon: ShoppingCart },
+  { to: "/", label: "Shop", icon: ShoppingCart },
   { to: "/inventory", label: "Inventory", icon: Refrigerator },
   { to: "/settings", label: "Settings", icon: Settings },
 ];
@@ -43,7 +43,7 @@ export function NavBar() {
                   )}
                   <span className={s.icon}>
                     <Icon aria-hidden />
-                    {to === "/shopping" && toBuy > 0 && (
+                    {to === "/" && toBuy > 0 && (
                       <motion.span
                         key={toBuy}
                         className={s.badge}

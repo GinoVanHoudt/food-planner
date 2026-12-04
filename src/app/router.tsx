@@ -12,12 +12,12 @@ export const router = createBrowserRouter([
   {
     Component: Root,
     children: [
-      { index: true, Component: PlanPage },
+      { index: true, Component: ShoppingPage },
+      { path: "plan", Component: PlanPage },
       { path: "recipes", Component: RecipesPage },
       { path: "recipes/new", Component: RecipeEditPage },
       { path: "recipes/:id", Component: RecipePage },
       { path: "recipes/:id/edit", Component: RecipeEditPage },
-      { path: "shopping", Component: ShoppingPage },
       { path: "inventory", Component: InventoryPage },
       { path: "settings", Component: SettingsPage },
       { path: "*", element: <Navigate to="/" replace /> },
