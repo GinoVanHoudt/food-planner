@@ -14,6 +14,7 @@ import { formatRange } from "../../lib/dates";
 import { plural } from "../../lib/plural";
 import { byName } from "../../lib/sort";
 import { MAX_NAME_LENGTH, parseIngredientLine } from "../../lib/units";
+import { DESKTOP_QUERY, useMediaQuery } from "../../lib/useMediaQuery";
 import { Button, IconButton } from "../../ui/Button";
 import { ConfirmSheet } from "../../ui/ConfirmSheet";
 import { EmptyState } from "../../ui/EmptyState";
@@ -49,6 +50,7 @@ export function ShoppingPage() {
   const [cardsOpen, setCardsOpen] = useState(false);
   const [openItem, setOpenItem] = useState<OpenItem | null>(null);
   const [newItem, setNewItem] = useState("");
+  const isDesktop = useMediaQuery(DESKTOP_QUERY);
 
   const toBuy = items.filter((item) => !item.checked).sort(byName);
   const inCart = items.filter((item) => item.checked).sort(byName);
@@ -65,6 +67,25 @@ export function ShoppingPage() {
     setNewItem("");
   };
   const showOptions = (id: string) => setOpenItem({ id, isNew: false });
+
+  // Within thumb reach above the tab bar on mobile; at the top, ready to type, on desktop.
+  const addForm = (
+    <form className={s.addForm} onSubmit={addItem}>
+      <Input
+        value={newItem}
+        onChange={(event) => setNewItem(event.target.value)}
+        placeholder="Add item, e.g. 2 l milk"
+        maxLength={MAX_NAME_LENGTH}
+        aria-label="Add item"
+        autoCapitalize="off"
+        autoFocus={isDesktop}
+        enterKeyHint="done"
+      />
+      <IconButton type="submit" label="Add item" className={s.addButton} disabled={!newItem.trim()}>
+        <Plus />
+      </IconButton>
+    </form>
+  );
 
   return (
     <>
@@ -89,26 +110,8 @@ export function ShoppingPage() {
           </>
         }
       />
-      <Page>
-        <form className={s.addForm} onSubmit={addItem}>
-          <Input
-            value={newItem}
-            onChange={(event) => setNewItem(event.target.value)}
-            placeholder="Add item, e.g. 2 l milk"
-            maxLength={MAX_NAME_LENGTH}
-            aria-label="Add item"
-            autoCapitalize="off"
-            enterKeyHint="done"
-          />
-          <IconButton
-            type="submit"
-            label="Add item"
-            className={s.addButton}
-            disabled={!newItem.trim()}
-          >
-            <Plus />
-          </IconButton>
-        </form>
+      <Page className={s.page}>
+        {isDesktop && addForm}
 
         {loading ? null : items.length === 0 ? (
           <EmptyState
@@ -201,6 +204,8 @@ export function ShoppingPage() {
             )}
           </>
         )}
+
+        {!isDesktop && addForm}
       </Page>
 
       <GenerateSheet open={generateOpen} onClose={() => setGenerateOpen(false)} />

@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
+import { cx } from "../lib/cx";
 import s from "./Page.module.css";
 
 /** Padded page body below a PageHeader. */
-export function Page({ children }: { children: ReactNode }) {
-  return <div className={s.page}>{children}</div>;
+export function Page({ className, children }: { className?: string; children: ReactNode }) {
+  return <div className={cx(s.page, className)}>{children}</div>;
 }
 
 /** A titled card section on a page. */
