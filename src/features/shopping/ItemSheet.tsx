@@ -3,7 +3,7 @@ import { capitalize, formatAmounts } from "../../lib/units";
 import { Button } from "../../ui/Button";
 import { Chip, ChipRow } from "../../ui/Chip";
 import { Sheet } from "../../ui/Sheet";
-import { setAlwaysAtHome } from "../inventory/inventory";
+import { setAlwaysAtHome } from "../ingredients/catalog";
 import type { Section } from "../settings/sections";
 import s from "./ItemSheet.module.css";
 import { deleteItems, moveToSection, type ShoppingItem } from "./shopping";
@@ -49,7 +49,7 @@ export function ItemSheet({ item, sections, onClose }: ItemSheetProps) {
             <Button
               icon={<House />}
               onClick={() => {
-                setAlwaysAtHome(item.name);
+                setAlwaysAtHome(item.name, true);
                 deleteItems([item]);
                 onClose();
               }}

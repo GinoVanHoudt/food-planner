@@ -9,7 +9,7 @@ interface ListGroupProps {
   children: ReactNode;
 }
 
-/** A titled card of list rows, like a store section or an inventory location. */
+/** A titled card of list rows, like a store section. */
 export function ListGroup({ title, count, children }: ListGroupProps) {
   return (
     <motion.section

@@ -4,21 +4,19 @@ import { db } from "../../lib/firebase";
 import { liveCollection, useLive } from "../../lib/live";
 import { persist } from "../../lib/persist";
 import { cleanName, ingredientKey } from "../../lib/units";
-import { OTHER_LOCATION_ID } from "../settings/locations";
 import { OTHER_SECTION_ID } from "../settings/sections";
 import { catalogLookup, unknownIngredients } from "./lookup";
 
 /**
- * Every ingredient name used so far, with the store section it was last put in, the place at home
- * where it is kept and whether it is a full meal.
+ * Every ingredient name used so far, with the store section it was last put in and whether it is
+ * always at home.
  */
 export interface CatalogEntry {
   id: string;
   name: string;
   sectionId?: string;
-  locationId?: string;
-  /** A full meal, like a frozen soup or leftovers, that can be planned as lunch or dinner. */
-  meal?: boolean;
+  /** Always at home, like salt or olive oil: never put on a generated list. */
+  always?: boolean;
 }
 
 const catalogRef = () => collection(db, "ingredients");
@@ -28,8 +26,7 @@ export function useCatalog() {
   const { data, loading } = useLive(catalogStore);
   return useMemo(
     () => ({
-      entries: data,
-      ...catalogLookup(data, { sectionId: OTHER_SECTION_ID, locationId: OTHER_LOCATION_ID }),
+      ...catalogLookup(data, OTHER_SECTION_ID),
       loading,
     }),
     [data, loading],
@@ -58,28 +55,14 @@ export function setIngredientSection(name: string, sectionId: string) {
   );
 }
 
-/** Remembers where at home each ingredient is kept. */
-export function setIngredientLocations(entries: { name: string; locationId: string }[]) {
-  if (entries.length === 0) return;
-  const batch = writeBatch(db);
-  for (const { name, locationId } of entries) {
-    batch.set(
-      doc(catalogRef(), ingredientKey(name)),
-      { name: cleanName(name), locationId },
-      { merge: true },
-    );
-  }
-  persist(batch.commit(), "Saving location");
-}
-
-/** Remembers whether an ingredient is a full meal, so it stays one when it is bought again. */
-export function setIngredientMeal(name: string, meal: boolean) {
+/** Remembers whether an ingredient is always at home, so new lists leave it out. */
+export function setAlwaysAtHome(name: string, always: boolean) {
   persist(
     setDoc(
       doc(catalogRef(), ingredientKey(name)),
-      { name: cleanName(name), meal },
+      { name: cleanName(name), always },
       { merge: true },
     ),
-    "Saving meal",
+    "Saving ingredient",
   );
 }

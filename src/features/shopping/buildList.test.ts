@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { Stock } from "../inventory/stock";
 import type { DayPlan } from "../planner/types";
 import type { Recipe } from "../recipes/recipes";
 import { buildList } from "./buildList";
@@ -24,12 +23,11 @@ const recipes = new Map([chili, curry].map((item) => [item.id, item]));
 
 const sections: Record<string, string> = { onion: "produce", "minced beef": "meat" };
 const sectionOf = (name: string) => sections[name.toLowerCase()] ?? "other";
+const nothingAtHome = () => false;
 
 function plan(...days: DayPlan[]) {
   return new Map(days.map((day) => [day.id, day]));
 }
-
-const noStock: Stock = new Map();
 
 describe("buildList", () => {
   it("merges ingredients across recipes in lower case, scaled to the planned servings", () => {
@@ -43,9 +41,8 @@ describe("buildList", () => {
       recipes,
       from: "2026-10-26",
       to: "2026-10-27",
-      today: "2026-10-26",
-      stock: noStock,
       sectionOf,
+      isAlwaysAtHome: nothingAtHome,
     });
 
     expect(mealCount).toBe(2);
@@ -88,9 +85,8 @@ describe("buildList", () => {
       recipes,
       from: "2026-10-26",
       to: "2026-10-26",
-      today: "2026-10-26",
-      stock: noStock,
       sectionOf,
+      isAlwaysAtHome: nothingAtHome,
     });
 
     expect(items.find((item) => item.name === "onion")?.amounts).toEqual([
@@ -113,233 +109,36 @@ describe("buildList", () => {
       recipes,
       from: "2026-10-26",
       to: "2026-10-27",
-      today: "2026-10-26",
-      stock: noStock,
       sectionOf,
+      isAlwaysAtHome: nothingAtHome,
     });
 
     expect(items).toEqual([]);
     expect(mealCount).toBe(1);
   });
 
-  it("takes from the stock first and skips what is always at home", () => {
+  it("leaves out and counts what is always at home, whatever its case", () => {
     const days = plan({
       id: "2026-10-26",
       dinner: { recipes: [{ recipeId: "Chili", servings: 4 }], note: "" },
     });
-    const stock: Stock = new Map([
-      ["onion", { name: "Onion", amounts: [{ quantity: 5, unit: "" }], always: false }],
-      [
-        "minced beef",
-        { name: "Minced beef", amounts: [{ quantity: 200, unit: "g" }], always: false },
-      ],
-      ["salt", { name: "Salt", amounts: [], always: true }],
-    ]);
+    const asked: string[] = [];
 
     const { items, atHome } = buildList({
       days,
       recipes,
       from: "2026-10-26",
       to: "2026-10-26",
-      today: "2026-10-26",
-      stock,
       sectionOf,
-    });
-
-    expect(atHome).toBe(2);
-    expect(items).toEqual([
-      {
-        name: "minced beef",
-        amounts: [{ quantity: 300, unit: "g" }],
-        sectionId: "meat",
-        sources: ["chili"],
+      isAlwaysAtHome: (name) => {
+        asked.push(name);
+        return name === "salt";
       },
-    ]);
-  });
-
-  it("does not list amounts too small to buy", () => {
-    const days = plan({
-      id: "2026-10-26",
-      dinner: { recipes: [{ recipeId: "Chili", servings: 4 }], note: "" },
-    });
-    const stock: Stock = new Map([
-      [
-        "minced beef",
-        { name: "Minced beef", amounts: [{ quantity: 499.999, unit: "g" }], always: false },
-      ],
-    ]);
-
-    const { items } = buildList({
-      days,
-      recipes,
-      from: "2026-10-26",
-      to: "2026-10-26",
-      today: "2026-10-26",
-      stock,
-      sectionOf,
     });
 
-    expect(items.map((item) => item.name)).not.toContain("minced beef");
-  });
-
-  it("skips cooked meals and sets aside stock for meals before the range", () => {
-    const days = plan(
-      {
-        id: "2026-10-26",
-        lunch: { recipes: [{ recipeId: "Curry", servings: 2 }], note: "", cooked: true },
-        dinner: { recipes: [{ recipeId: "Curry", servings: 2 }], note: "" },
-      },
-      { id: "2026-10-27", dinner: { recipes: [{ recipeId: "Curry", servings: 2 }], note: "" } },
-    );
-    const stock: Stock = new Map([
-      [
-        "coconut milk",
-        { name: "Coconut milk", amounts: [{ quantity: 600, unit: "ml" }], always: false },
-      ],
-    ]);
-
-    const { items, mealCount } = buildList({
-      days,
-      recipes,
-      from: "2026-10-27",
-      to: "2026-10-27",
-      today: "2026-10-26",
-      stock,
-      sectionOf,
-    });
-
-    // Today's dinner still needs 400 ml, so only 200 ml of the stock is left for tomorrow.
-    expect(mealCount).toBe(1);
-    expect(items.find((item) => item.name === "coconut milk")?.amounts).toEqual([
-      { quantity: 200, unit: "ml" },
-    ]);
-  });
-
-  it("does not set aside stock for meals before the range that are cooked", () => {
-    const days = plan(
-      {
-        id: "2026-10-26",
-        dinner: { recipes: [{ recipeId: "Curry", servings: 2 }], note: "", cooked: true },
-      },
-      { id: "2026-10-27", dinner: { recipes: [{ recipeId: "Curry", servings: 2 }], note: "" } },
-    );
-    const stock: Stock = new Map([
-      [
-        "coconut milk",
-        { name: "coconut milk", amounts: [{ quantity: 400, unit: "ml" }], always: false },
-      ],
-    ]);
-
-    const { items } = buildList({
-      days,
-      recipes,
-      from: "2026-10-27",
-      to: "2026-10-27",
-      today: "2026-10-26",
-      stock,
-      sectionOf,
-    });
-
-    expect(items.map((item) => item.name)).not.toContain("coconut milk");
-  });
-
-  it("includes meals from a start before today and sets nothing aside", () => {
-    const days = plan(
-      { id: "2026-10-25", dinner: { recipes: [{ recipeId: "Curry", servings: 2 }], note: "" } },
-      { id: "2026-10-26", dinner: { recipes: [{ recipeId: "Curry", servings: 2 }], note: "" } },
-    );
-    const stock: Stock = new Map([
-      [
-        "coconut milk",
-        { name: "coconut milk", amounts: [{ quantity: 600, unit: "ml" }], always: false },
-      ],
-    ]);
-
-    const { items, mealCount } = buildList({
-      days,
-      recipes,
-      from: "2026-10-25",
-      to: "2026-10-26",
-      today: "2026-10-26",
-      stock,
-      sectionOf,
-    });
-
-    expect(mealCount).toBe(2);
-    expect(items.find((item) => item.name === "coconut milk")?.amounts).toEqual([
-      { quantity: 200, unit: "ml" },
-    ]);
-  });
-
-  it("does not count meals with only inventory meals", () => {
-    const days = plan({
-      id: "2026-10-26",
-      lunch: { recipes: [], fromInventory: ["pumpkin soup"], note: "" },
-    });
-
-    const result = buildList({
-      days,
-      recipes,
-      from: "2026-10-26",
-      to: "2026-10-26",
-      today: "2026-10-26",
-      stock: noStock,
-      sectionOf,
-    });
-
-    expect(result).toEqual({ items: [], mealCount: 0, atHome: 0 });
-  });
-
-  it("merges a recipe planned twice", () => {
-    const days = plan(
-      { id: "2026-10-26", dinner: { recipes: [{ recipeId: "Chili", servings: 4 }], note: "" } },
-      { id: "2026-10-27", lunch: { recipes: [{ recipeId: "Chili", servings: 2 }], note: "" } },
-    );
-
-    const { items, mealCount } = buildList({
-      days,
-      recipes,
-      from: "2026-10-26",
-      to: "2026-10-27",
-      today: "2026-10-26",
-      stock: noStock,
-      sectionOf,
-    });
-
-    expect(mealCount).toBe(2);
-    expect(items.find((item) => item.name === "minced beef")).toEqual({
-      name: "minced beef",
-      amounts: [{ quantity: 750, unit: "g" }],
-      sectionId: "meat",
-      sources: ["chili"],
-    });
-    expect(items.find((item) => item.name === "onion")?.amounts).toEqual([
-      { quantity: 3, unit: "" },
-    ]);
-  });
-
-  it("counts stock that covers the need, exactly or as 'some', as at home", () => {
-    const days = plan({
-      id: "2026-10-26",
-      dinner: { recipes: [{ recipeId: "Chili", servings: 4 }], note: "" },
-    });
-    const stock: Stock = new Map([
-      ["onion", { name: "onion", amounts: [{ quantity: 2, unit: "" }], always: false }],
-      ["minced beef", { name: "minced beef", amounts: [], always: false }],
-    ]);
-
-    const { items, atHome } = buildList({
-      days,
-      recipes,
-      from: "2026-10-26",
-      to: "2026-10-26",
-      today: "2026-10-26",
-      stock,
-      sectionOf,
-    });
-
-    expect(atHome).toBe(2);
-    expect(items.map((item) => item.name)).toEqual(["salt"]);
+    expect(atHome).toBe(1);
+    expect(items.map((item) => item.name)).toEqual(["minced beef", "onion"]);
+    expect(asked.sort()).toEqual(["minced beef", "onion", "salt"]);
   });
 
   it("leaves out needs too small to buy without counting them as at home", () => {
@@ -354,39 +153,37 @@ describe("buildList", () => {
       recipes: new Map([["Soup", pinch]]),
       from: "2026-10-26",
       to: "2026-10-26",
-      today: "2026-10-26",
-      stock: noStock,
       sectionOf,
+      isAlwaysAtHome: nothingAtHome,
     });
 
     expect(result).toEqual({ items: [], mealCount: 1, atHome: 0 });
   });
 
-  it("lists the full need when the stock is in another unit", () => {
-    const days = plan({
-      id: "2026-10-26",
-      dinner: { recipes: [{ recipeId: "Chili", servings: 4 }], note: "" },
-    });
-    const stock: Stock = new Map([
-      [
-        "minced beef",
-        { name: "minced beef", amounts: [{ quantity: 2, unit: "pcs" }], always: false },
-      ],
-    ]);
+  it("merges a recipe planned twice", () => {
+    const days = plan(
+      { id: "2026-10-26", dinner: { recipes: [{ recipeId: "Chili", servings: 4 }], note: "" } },
+      { id: "2026-10-27", lunch: { recipes: [{ recipeId: "Chili", servings: 2 }], note: "" } },
+    );
 
-    const { items, atHome } = buildList({
+    const { items, mealCount } = buildList({
       days,
       recipes,
       from: "2026-10-26",
-      to: "2026-10-26",
-      today: "2026-10-26",
-      stock,
+      to: "2026-10-27",
       sectionOf,
+      isAlwaysAtHome: nothingAtHome,
     });
 
-    expect(atHome).toBe(0);
-    expect(items.find((item) => item.name === "minced beef")?.amounts).toEqual([
-      { quantity: 500, unit: "g" },
+    expect(mealCount).toBe(2);
+    expect(items.find((item) => item.name === "minced beef")).toEqual({
+      name: "minced beef",
+      amounts: [{ quantity: 750, unit: "g" }],
+      sectionId: "meat",
+      sources: ["chili"],
+    });
+    expect(items.find((item) => item.name === "onion")?.amounts).toEqual([
+      { quantity: 3, unit: "" },
     ]);
   });
 
@@ -407,12 +204,11 @@ describe("buildList", () => {
       recipes: new Map([["Fruit", fruit]]),
       from: "2026-10-26",
       to: "2026-10-26",
-      today: "2026-10-26",
-      stock: noStock,
       sectionOf: (name) => {
         asked.push(name);
         return "produce";
       },
+      isAlwaysAtHome: nothingAtHome,
     });
 
     expect(items.map((item) => item.name)).toEqual(["apple", "banana", "zucchini"]);
@@ -435,9 +231,8 @@ describe("buildList", () => {
       recipes: new Map([["Sauce", sauce]]),
       from: "2026-10-26",
       to: "2026-10-26",
-      today: "2026-10-26",
-      stock: noStock,
       sectionOf,
+      isAlwaysAtHome: nothingAtHome,
     });
 
     expect(items.map(({ name, amounts }) => ({ name, amounts }))).toEqual([

@@ -1,4 +1,4 @@
-import { ChefHat, Plus, RotateCcw, Soup, StickyNote } from "lucide-react";
+import { Plus, RotateCcw, StickyNote } from "lucide-react";
 import { motion } from "motion/react";
 import { formatDayShort, relativeDayName, type DayKey } from "../../lib/dates";
 import { cx } from "../../lib/cx";
@@ -61,17 +61,15 @@ interface MealRowProps {
 
 function MealRow({ meal, slot, recipes, onClick }: MealRowProps) {
   const planned = slot?.recipes ?? [];
-  const fromInventory = slot?.fromInventory ?? [];
   const note = slot?.note ?? "";
   const empty = isEmptySlot(slot);
-  const cooked = Boolean(slot?.cooked);
   return (
     <motion.button
       type="button"
       className={s.meal}
       onClick={onClick}
       whileTap={{ scale: 0.98 }}
-      aria-label={`${MEAL_LABELS[meal]}: ${empty ? "nothing planned, add" : cooked ? "cooked, edit" : "edit"}`}
+      aria-label={`${MEAL_LABELS[meal]}: ${empty ? "nothing planned, add" : "edit"}`}
     >
       <span className={cx(s.mealLabel, s[meal])}>{MEAL_LABELS[meal]}</span>
       <span className={s.content}>
@@ -88,21 +86,10 @@ function MealRow({ meal, slot, recipes, onClick }: MealRowProps) {
             <span className={s.servings}>×{servings}</span>
           </span>
         ))}
-        {fromInventory.map((name) => (
-          <span key={name} className={s.recipe}>
-            <Soup className={s.inventoryIcon} role="img" aria-label="From the inventory" />
-            <span className={s.recipeName}>{capitalize(name)}</span>
-          </span>
-        ))}
         {note && (
           <span className={s.note}>
             {isLeftoversNote(note) ? <RotateCcw aria-hidden /> : <StickyNote aria-hidden />}
             {note}
-          </span>
-        )}
-        {cooked && (
-          <span className={s.cooked}>
-            <ChefHat aria-hidden /> Cooked
           </span>
         )}
       </span>

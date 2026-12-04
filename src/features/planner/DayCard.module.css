@@ -108,14 +108,6 @@
   white-space: nowrap;
 }
 
-.inventoryIcon {
-  flex: none;
-  align-self: center;
-  width: 14px;
-  height: 14px;
-  color: var(--text-muted);
-}
-
 .servings {
   flex: none;
   font-size: 13px;
@@ -132,20 +124,10 @@
   color: var(--text-muted);
 }
 
-.note svg,
-.cooked svg {
+.note svg {
   width: 14px;
   height: 14px;
   flex: none;
-}
-
-.cooked {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--accent);
 }
 
 /* Narrow 7-column week grid on wide screens: stack the meal label above its content. */

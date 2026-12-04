@@ -1,13 +1,14 @@
-import { Download, LogOut, Moon, Sun, SunMoon } from "lucide-react";
+import { Download, LogOut, Moon, Sun, SunMoon, X } from "lucide-react";
 import type { ReactNode } from "react";
-import { Button } from "../../ui/Button";
+import { capitalize } from "../../lib/units";
+import { Button, IconButton } from "../../ui/Button";
 import { Chip, ChipRow } from "../../ui/Chip";
 import { Card, Page } from "../../ui/Page";
 import { PageHeader } from "../../ui/PageHeader";
 import { OrderedListEditor } from "../../ui/OrderedListEditor";
 import { useAuth } from "../auth/useAuth";
+import { setAlwaysAtHome, useCatalog } from "../ingredients/catalog";
 import { useInstallPrompt } from "../pwa/useInstallPrompt";
-import { OTHER_LOCATION_ID, saveLocations, useLocations } from "./locations";
 import { OTHER_SECTION_ID, saveSections, useSections } from "./sections";
 import s from "./SettingsPage.module.css";
 import { useTheme, type ThemePreference } from "./useTheme";
@@ -23,7 +24,7 @@ export function SettingsPage() {
   const install = useInstallPrompt();
   const theme = useTheme();
   const sections = useSections();
-  const locations = useLocations();
+  const { alwaysAtHome } = useCatalog();
 
   return (
     <>
@@ -44,17 +45,27 @@ export function SettingsPage() {
                 placeholder="New section, e.g. Spices"
               />
             </Card>
-            <Card title="Inventory locations">
+            <Card title="Always at home">
               <p className={s.hint}>
-                The places at home where you keep food, in the order you like.
+                {alwaysAtHome.length > 0
+                  ? "New shopping lists leave these out. Remove one to list it again."
+                  : "Nothing yet. Tap an item on the shopping list and choose “We always have this”."}
               </p>
-              <OrderedListEditor
-                items={locations}
-                onSave={saveLocations}
-                fixedId={OTHER_LOCATION_ID}
-                noun="location"
-                placeholder="New location, e.g. Cellar"
-              />
+              {alwaysAtHome.length > 0 && (
+                <ul className={s.always}>
+                  {alwaysAtHome.map((name) => (
+                    <li key={name} className={s.alwaysRow}>
+                      <span className={s.alwaysName}>{capitalize(name)}</span>
+                      <IconButton
+                        label={`Remove ${name}`}
+                        onClick={() => setAlwaysAtHome(name, false)}
+                      >
+                        <X />
+                      </IconButton>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </Card>
           </div>
           <div className={s.stack}>

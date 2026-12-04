@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   addDays,
   dayRange,
-  formatDate,
   formatDay,
   formatDayShort,
   formatNearDay,
@@ -138,18 +137,6 @@ describe("formatting", () => {
     expect(formatNearDay("2027-01-03", "2026-12-28")).toBe("Sun");
     expect(formatNearDay("2027-01-04", "2026-12-28")).toBe("Mon 4 Jan");
     expect(formatNearDay("2027-01-05", "2026-12-28")).toBe("Tue 5 Jan");
-  });
-
-  it("adds the year to dates in another year", () => {
-    expect(formatDate("2026-11-04", "2026-10-26")).toBe("4 Nov");
-    expect(formatDate("2027-01-04", "2026-10-26")).toBe("4 Jan 2027");
-  });
-
-  it("decides on the year around the new year", () => {
-    expect(formatDate("2026-12-31", "2026-12-31")).toBe("31 Dec");
-    expect(formatDate("2027-01-01", "2026-12-31")).toBe("1 Jan 2027");
-    expect(formatDate("2026-12-31", "2027-01-01")).toBe("31 Dec 2026");
-    expect(formatDate("2027-01-01", "2027-01-01")).toBe("1 Jan");
   });
 
   it("formats ranges", () => {

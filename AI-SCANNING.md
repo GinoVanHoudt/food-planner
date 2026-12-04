@@ -3,7 +3,7 @@
 Research from 2026-10-28, nothing implemented yet. Question: can we do these for free?
 
 - Take a photo of an ingredient and let AI turn it into an inventory item, filling in every field it
-  can (name, amounts, expiry date, meal, store section, home location).
+  can. The inventory has since been removed from the app (2026-12-04), so this part is obsolete.
 - Let AI read a recipe from photos or a URL and extract the ingredient list and instructions.
 
 ## Conclusion
@@ -24,10 +24,9 @@ tier needs a project without Cloud Billing), write no backend code, and the API 
 Firebase's side. From **2 Nov 2026** App Check enforcement is required for Firebase AI Logic; the
 reCAPTCHA providers work on Spark.
 
-- **Ingredient photo → inventory item:** send the photo plus a JSON schema (`responseSchema`) and get
-  back `name`, amount and unit, `expires` if a date is printed, `meal`, and a `sectionId` /
-  `locationId` picked from our own lists (pass them in the prompt). Tiny or stamped dates will
-  sometimes be missed, so show the result as an editable draft before saving.
+- **Structured output:** send the photo plus a JSON schema (`responseSchema`) to get back fields in
+  our own shape, with ids picked from our own lists (pass them in the prompt). Show the result as an
+  editable draft before saving, since small print is sometimes misread.
 - **Recipe from photos:** same approach with the recipe shape (name, servings,
   ingredients[{name, quantity, unit}], instructions, tags).
 - **Recipe from a URL:** the `urlContext` tool (in the web SDK: `tools: [{ urlContext: {} }]`) lets

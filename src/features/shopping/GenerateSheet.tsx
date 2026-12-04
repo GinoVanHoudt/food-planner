@@ -7,7 +7,6 @@ import { Field, Input } from "../../ui/Field";
 import { Sheet } from "../../ui/Sheet";
 import { showToast } from "../../ui/toast";
 import { useCatalog } from "../ingredients/catalog";
-import { useInventory } from "../inventory/inventory";
 import { usePlan } from "../planner/plan";
 import { useRecipes } from "../recipes/recipes";
 import { buildList } from "./buildList";
@@ -33,24 +32,16 @@ export function GenerateSheet({ open, onClose, onCreated }: GenerateSheetProps) 
   const [to, setTo] = useState(addDays(today, 6));
   const plan = usePlan();
   const recipes = useRecipes();
-  const { sectionOf } = useCatalog();
-  const inventory = useInventory();
+  const catalog = useCatalog();
   const shopping = useShopping();
   // The current list must be loaded, or its generated items would not be replaced.
-  const loading = plan.loading || recipes.loading || inventory.loading || shopping.loading;
+  const loading = plan.loading || recipes.loading || catalog.loading || shopping.loading;
 
+  const { sectionOf, isAlwaysAtHome } = catalog;
   const result = useMemo(
     () =>
-      buildList({
-        days: plan.days,
-        recipes: recipes.byId,
-        from,
-        to,
-        today,
-        stock: inventory.stock,
-        sectionOf,
-      }),
-    [plan.days, recipes.byId, from, to, today, inventory.stock, sectionOf],
+      buildList({ days: plan.days, recipes: recipes.byId, from, to, sectionOf, isAlwaysAtHome }),
+    [plan.days, recipes.byId, from, to, sectionOf, isAlwaysAtHome],
   );
   const replacesItems = shopping.items.some((item) => !item.manual);
 

@@ -3,9 +3,9 @@ import {
   CircleCheck,
   Ellipsis,
   ListPlus,
-  PackageCheck,
   Plus,
   ShoppingCart,
+  Trash,
   WalletCards,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -29,8 +29,7 @@ import { OTHER_SECTION_ID, useSections } from "../settings/sections";
 import { GenerateSheet } from "./GenerateSheet";
 import { ItemRow } from "./ItemRow";
 import { ItemSheet } from "./ItemSheet";
-import { PutAwaySheet } from "./PutAwaySheet";
-import { addManualItem, deleteItems, useShopping, type ShoppingItem } from "./shopping";
+import { addManualItem, deleteItems, useShopping } from "./shopping";
 import s from "./ShoppingPage.module.css";
 
 export function ShoppingPage() {
@@ -42,7 +41,6 @@ export function ShoppingPage() {
   const [confirmClear, setConfirmClear] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [cardsOpen, setCardsOpen] = useState(false);
-  const [puttingAway, setPuttingAway] = useState<ShoppingItem[] | null>(null);
   const [optionsFor, setOptionsFor] = useState<string | null>(null);
   const [newItem, setNewItem] = useState("");
 
@@ -166,8 +164,8 @@ export function ShoppingPage() {
                       {inCart.length}
                     </motion.span>
                   </button>
-                  <Button size="sm" icon={<PackageCheck />} onClick={() => setPuttingAway(inCart)}>
-                    Add to inventory
+                  <Button size="sm" icon={<Trash />} onClick={() => deleteItems(inCart)}>
+                    Remove from list
                   </Button>
                 </div>
                 <AnimatePresence initial={false}>
@@ -198,7 +196,6 @@ export function ShoppingPage() {
 
       <GenerateSheet open={generateOpen} onClose={() => setGenerateOpen(false)} />
       <CardsSheet open={cardsOpen} onClose={() => setCardsOpen(false)} />
-      <PutAwaySheet items={puttingAway} onClose={() => setPuttingAway(null)} />
       <ItemSheet
         item={items.find((item) => item.id === optionsFor) ?? null}
         sections={sections}
@@ -206,16 +203,6 @@ export function ShoppingPage() {
       />
       <Sheet open={optionsOpen} onClose={() => setOptionsOpen(false)} title="List options">
         <div className={s.options}>
-          <Button
-            block
-            disabled={inCart.length === 0}
-            onClick={() => {
-              deleteItems(inCart);
-              setOptionsOpen(false);
-            }}
-          >
-            Remove items in cart ({inCart.length})
-          </Button>
           <Button
             block
             variant="danger"

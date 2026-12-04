@@ -1,5 +1,4 @@
 import { createBrowserRouter, Navigate } from "react-router";
-import { InventoryPage } from "../features/inventory/InventoryPage";
 import { PlanPage } from "../features/planner/PlanPage";
 import { RecipeEditPage } from "../features/recipes/RecipeEditPage";
 import { RecipePage } from "../features/recipes/RecipePage";
@@ -18,7 +17,6 @@ export const router = createBrowserRouter([
       { path: "recipes/new", Component: RecipeEditPage },
       { path: "recipes/:id", Component: RecipePage },
       { path: "recipes/:id/edit", Component: RecipeEditPage },
-      { path: "inventory", Component: InventoryPage },
       { path: "settings", Component: SettingsPage },
       { path: "*", element: <Navigate to="/" replace /> },
     ],

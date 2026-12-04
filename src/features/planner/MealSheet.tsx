@@ -1,19 +1,15 @@
-import { Check, ChefHat, RotateCcw, Soup, Utensils, X } from "lucide-react";
+import { Check, RotateCcw, Utensils, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { formatDay, todayKey, type DayKey } from "../../lib/dates";
 import { cx } from "../../lib/cx";
-import { capitalize, cleanName, formatAmounts } from "../../lib/units";
+import { capitalize } from "../../lib/units";
 import { Button, IconButton } from "../../ui/Button";
 import { Chip, ChipRow } from "../../ui/Chip";
 import { Input } from "../../ui/Field";
 import { Sheet } from "../../ui/Sheet";
 import { Stepper } from "../../ui/Stepper";
-import { useCatalog } from "../ingredients/catalog";
-import { Expiry } from "../inventory/Expiry";
-import { useInventory } from "../inventory/inventory";
-import { cookMeal, inventoryMeals } from "../inventory/stock";
 import { RecipeFilterBar } from "../recipes/RecipeFilterBar";
 import { useRecipes, type Recipe } from "../recipes/recipes";
 import { useRecipeFilter } from "../recipes/useRecipeFilter";
@@ -21,7 +17,6 @@ import s from "./MealSheet.module.css";
 import { saveSlot, usePlan } from "./plan";
 import {
   EMPTY_SLOT,
-  hasFood,
   leftoversNote,
   MEAL_LABELS,
   plannedLabel,
@@ -42,23 +37,10 @@ interface MealSheetProps {
   onClose: () => void;
 }
 
-/** How a chosen recipe or inventory meal slides in and out. */
-const rowMotion = {
-  layout: true,
-  initial: { opacity: 0, x: -16 },
-  animate: { opacity: 1, x: 0 },
-  exit: { opacity: 0, x: 16 },
-};
-
-/**
- * Edits one lunch/dinner slot. Changes are saved when the sheet closes, together with what marking
- * it cooked (or no longer cooked) changes in the inventory.
- */
+/** Edits one lunch/dinner slot. Changes are saved when the sheet closes. */
 export function MealSheet({ target, onClose }: MealSheetProps) {
   const { days } = usePlan();
   const { recipes, byId } = useRecipes();
-  const { items, stock } = useInventory();
-  const { isMeal } = useCatalog();
   const filter = useRecipeFilter(recipes);
   const [openedFor, setOpenedFor] = useState<MealTarget | null>(null);
   const [original, setOriginal] = useState<Slot>(EMPTY_SLOT);
@@ -76,10 +58,7 @@ export function MealSheet({ target, onClose }: MealSheetProps) {
 
   const close = () => {
     // Every edit replaces the draft object, so an untouched draft is still the original.
-    if (target && draft !== original) {
-      const { slot, changes } = cookMeal(original, draft, byId, stock);
-      saveSlot(target.day, target.meal, slot, changes);
-    }
+    if (target && draft !== original) saveSlot(target.day, target.meal, draft);
     onClose();
   };
 
@@ -108,24 +87,7 @@ export function MealSheet({ target, onClose }: MealSheetProps) {
       ),
     }));
 
-  const fromInventory = draft.fromInventory ?? [];
-
-  const toggleFromInventory = (name: string) =>
-    setDraft((current) => {
-      const names = current.fromInventory ?? [];
-      return {
-        ...current,
-        fromInventory: names.includes(name)
-          ? names.filter((other) => other !== name)
-          : [...names, name],
-      };
-    });
-
   const setNote = (note: string) => setDraft((current) => ({ ...current, note }));
-
-  const toggleCooked = () => setDraft((current) => ({ ...current, cooked: !current.cooked }));
-
-  const meals = inventoryMeals(items, isMeal);
 
   const shown = target ?? openedFor;
   const today = todayKey();
@@ -144,7 +106,7 @@ export function MealSheet({ target, onClose }: MealSheetProps) {
           <Button
             variant="danger"
             onClick={() => setDraft(EMPTY_SLOT)}
-            disabled={!hasFood(draft) && !draft.note}
+            disabled={draft.recipes.length === 0 && !draft.note}
           >
             Clear
           </Button>
@@ -156,7 +118,7 @@ export function MealSheet({ target, onClose }: MealSheetProps) {
     >
       <div className={s.content}>
         <AnimatePresence initial={false}>
-          {hasFood(draft) && (
+          {draft.recipes.length > 0 && (
             <motion.ul
               className={s.selected}
               initial={{ opacity: 0, height: 0 }}
@@ -165,7 +127,14 @@ export function MealSheet({ target, onClose }: MealSheetProps) {
             >
               <AnimatePresence initial={false}>
                 {draft.recipes.map(({ recipeId, servings }) => (
-                  <motion.li key={recipeId} className={s.selectedRow} {...rowMotion}>
+                  <motion.li
+                    key={recipeId}
+                    layout
+                    className={s.selectedRow}
+                    initial={{ opacity: 0, x: -16 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 16 }}
+                  >
                     <span className={s.selectedName}>
                       {capitalize(byId.get(recipeId)?.name ?? "Deleted recipe")}
                     </span>
@@ -180,34 +149,10 @@ export function MealSheet({ target, onClose }: MealSheetProps) {
                     </IconButton>
                   </motion.li>
                 ))}
-                {fromInventory.map((name) => (
-                  <motion.li key={`inventory:${name}`} className={s.selectedRow} {...rowMotion}>
-                    <Soup className={s.selectedIcon} role="img" aria-label="From the inventory" />
-                    <span className={s.selectedName}>{capitalize(name)}</span>
-                    <IconButton label="Remove" onClick={() => toggleFromInventory(name)}>
-                      <X />
-                    </IconButton>
-                  </motion.li>
-                ))}
               </AnimatePresence>
             </motion.ul>
           )}
         </AnimatePresence>
-
-        {hasFood(draft) && (
-          <div className={s.cooked}>
-            <ChipRow>
-              <Chip icon={<ChefHat />} selected={Boolean(draft.cooked)} onClick={toggleCooked}>
-                Cooked
-              </Chip>
-            </ChipRow>
-            <p className={s.hint}>
-              {draft.cooked
-                ? "What it used is removed from the inventory."
-                : "Mark it once it's cooked to remove what it uses from the inventory."}
-            </p>
-          </div>
-        )}
 
         <div className={s.note}>
           <Input
@@ -234,41 +179,6 @@ export function MealSheet({ target, onClose }: MealSheetProps) {
           </ChipRow>
         </div>
 
-        {meals.length > 0 && (
-          <>
-            <h3 className={s.heading}>From the inventory</h3>
-            <ul className={s.options}>
-              {meals.map((item) => {
-                const name = cleanName(item.name);
-                const selected = fromInventory.includes(name);
-                const planned = plannedLabel(plans?.fromInventory.get(name), today);
-                return (
-                  <li key={item.id}>
-                    <motion.button
-                      type="button"
-                      className={cx(s.option, selected && s.optionSelected)}
-                      aria-pressed={selected}
-                      whileTap={{ scale: 0.98 }}
-                      onClick={() => toggleFromInventory(name)}
-                    >
-                      <span className={s.check}>{selected && <Check />}</span>
-                      <span className={s.optionText}>
-                        <span className={s.optionName}>{capitalize(name)}</span>
-                        {item.expires && <Expiry date={item.expires} />}
-                        {/* Eaten whole, so it won't be there for a second meal. */}
-                        {planned && <span className={cx(s.planned, s.warning)}>{planned}</span>}
-                      </span>
-                      {item.amounts.length > 0 && (
-                        <span className={s.optionTags}>{formatAmounts(item.amounts)}</span>
-                      )}
-                    </motion.button>
-                  </li>
-                );
-              })}
-            </ul>
-          </>
-        )}
-
         <h3 className={s.heading}>Add a recipe</h3>
         {recipes.length === 0 ? (
           <p className={s.muted}>
@@ -280,7 +190,7 @@ export function MealSheet({ target, onClose }: MealSheetProps) {
             <ul className={s.options}>
               {filter.filtered.map((recipe) => {
                 const selected = isSelected(recipe.id);
-                const planned = plannedLabel(plans?.recipes.get(recipe.id), today);
+                const planned = plannedLabel(plans?.get(recipe.id), today);
                 return (
                   <li key={recipe.id}>
                     <motion.button

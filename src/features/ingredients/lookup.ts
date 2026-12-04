@@ -4,19 +4,20 @@ import type { CatalogEntry } from "./catalog";
 
 /**
  * Finds ingredients in the catalog by name, whatever their case or spacing. Unknown ingredients
- * are in the `fallback` section and location, and are not a meal.
+ * are in the `fallbackSectionId` section and not always at home.
  */
-export function catalogLookup(
-  entries: CatalogEntry[],
-  fallback: { sectionId: string; locationId: string },
-) {
+export function catalogLookup(entries: CatalogEntry[], fallbackSectionId: string) {
   const byKey = new Map(entries.map((entry) => [entry.id, entry]));
   const find = (name: string) => byKey.get(ingredientKey(name));
   return {
     names: entries.map((entry) => entry.name).sort(compareNames),
-    sectionOf: (name: string) => find(name)?.sectionId ?? fallback.sectionId,
-    locationOf: (name: string) => find(name)?.locationId ?? fallback.locationId,
-    isMeal: (name: string) => Boolean(find(name)?.meal),
+    /** The names that are always at home, alphabetically. */
+    alwaysAtHome: entries
+      .filter((entry) => entry.always)
+      .map((entry) => entry.name)
+      .sort(compareNames),
+    sectionOf: (name: string) => find(name)?.sectionId ?? fallbackSectionId,
+    isAlwaysAtHome: (name: string) => Boolean(find(name)?.always),
     has: (name: string) => find(name) !== undefined,
   };
 }

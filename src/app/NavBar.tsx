@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, Refrigerator, Settings, ShoppingCart } from "lucide-react";
+import { BookOpen, CalendarDays, Settings, ShoppingCart } from "lucide-react";
 import { motion } from "motion/react";
 import { NavLink } from "react-router";
 import { cx } from "../lib/cx";
@@ -9,7 +9,6 @@ const TABS = [
   { to: "/plan", label: "Plan", icon: CalendarDays },
   { to: "/recipes", label: "Recipes", icon: BookOpen },
   { to: "/", label: "Shop", icon: ShoppingCart },
-  { to: "/inventory", label: "Inventory", icon: Refrigerator },
   { to: "/settings", label: "Settings", icon: Settings },
 ];
 

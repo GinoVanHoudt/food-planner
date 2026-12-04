@@ -2,7 +2,6 @@ import { describe, expect, it } from "vite-plus/test";
 import type { Recipe } from "../recipes/recipes";
 import {
   collectNeeds,
-  hasFood,
   isEmptySlot,
   isLeftoversNote,
   leftoversNote,
@@ -30,41 +29,26 @@ function slot(...recipes: { recipeId: string; servings: number }[]): Slot {
   return { recipes, note: "" };
 }
 
-describe("hasFood", () => {
-  it("is true for recipes or inventory meals only", () => {
-    expect(hasFood(slot(chili))).toBe(true);
-    expect(hasFood({ recipes: [], fromInventory: ["pumpkin soup"], note: "" })).toBe(true);
-    expect(hasFood({ recipes: [], fromInventory: [], note: "Eat out" })).toBe(false);
-  });
-});
-
 describe("isEmptySlot", () => {
   it("is empty when missing or with only a blank note", () => {
     expect(isEmptySlot(undefined)).toBe(true);
     expect(isEmptySlot({ recipes: [], note: "  \n " })).toBe(true);
   });
 
-  it("is not empty with a note or inventory meals only", () => {
+  it("is not empty with recipes or a note", () => {
+    expect(isEmptySlot(slot(chili))).toBe(false);
     expect(isEmptySlot({ recipes: [], note: "Eat out" })).toBe(false);
-    expect(isEmptySlot({ recipes: [], fromInventory: ["pumpkin soup"], note: "" })).toBe(false);
   });
 });
 
 describe("plannedCount", () => {
-  it("counts the meals with food or a note on the given days", () => {
+  it("counts the meals with recipes or a note on the given days", () => {
     const days = new Map<string, DayPlan>([
       ["2026-10-28", { id: "2026-10-28", lunch: slot(chili), dinner: { recipes: [], note: " " } }],
-      [
-        "2026-10-29",
-        {
-          id: "2026-10-29",
-          lunch: { recipes: [], note: "Eat out" },
-          dinner: { recipes: [], fromInventory: ["pumpkin soup"], note: "" },
-        },
-      ],
+      ["2026-10-29", { id: "2026-10-29", lunch: { recipes: [], note: "Eat out" } }],
       ["2026-10-30", { id: "2026-10-30", lunch: slot(chili) }],
     ]);
-    expect(plannedCount(days, ["2026-10-28", "2026-10-29", "2026-10-31"])).toBe(3);
+    expect(plannedCount(days, ["2026-10-28", "2026-10-29", "2026-10-31"])).toBe(2);
     expect(plannedCount(days, [])).toBe(0);
   });
 });
@@ -96,14 +80,7 @@ describe("previousSlot", () => {
 describe("upcomingPlans", () => {
   const days = new Map<string, DayPlan>([
     ["2026-10-27", { id: "2026-10-27", dinner: { recipes: [chili], note: "" } }],
-    [
-      "2026-10-28",
-      {
-        id: "2026-10-28",
-        lunch: { recipes: [chili], note: "", cooked: true },
-        dinner: { recipes: [chili], fromInventory: ["pumpkin soup"], note: "" },
-      },
-    ],
+    ["2026-10-28", { id: "2026-10-28", dinner: { recipes: [chili], note: "" } }],
     [
       "2026-10-30",
       {
@@ -112,22 +89,17 @@ describe("upcomingPlans", () => {
         dinner: { recipes: [chili], note: "" },
       },
     ],
-    [
-      "2026-10-29",
-      { id: "2026-10-29", lunch: { recipes: [], fromInventory: ["pumpkin soup"], note: "" } },
-    ],
+    ["2026-10-29", { id: "2026-10-29", lunch: { recipes: [], note: "Eat out" } }],
   ]);
 
-  it("lists the days from today on, once per day, skipping cooked meals", () => {
+  it("lists the days from today on, once per day", () => {
     const plans = upcomingPlans(days, "2026-10-28", { day: "2026-10-31", meal: "lunch" });
-    expect(plans.recipes).toEqual(new Map([["chili", ["2026-10-28", "2026-10-30"]]]));
-    expect(plans.fromInventory).toEqual(new Map([["pumpkin soup", ["2026-10-28", "2026-10-29"]]]));
+    expect(plans).toEqual(new Map([["chili", ["2026-10-28", "2026-10-30"]]]));
   });
 
   it("leaves out the meal being edited", () => {
     const plans = upcomingPlans(days, "2026-10-28", { day: "2026-10-28", meal: "dinner" });
-    expect(plans.recipes.get("chili")).toEqual(["2026-10-30"]);
-    expect(plans.fromInventory.get("pumpkin soup")).toEqual(["2026-10-29"]);
+    expect(plans.get("chili")).toEqual(["2026-10-30"]);
   });
 
   it("lists days in order and once each, however the days are stored", () => {
@@ -138,7 +110,7 @@ describe("upcomingPlans", () => {
       ["2026-10-29", { id: "2026-10-29", lunch: slot(curry, curry), dinner: slot(curry) }],
     ]);
     const plans = upcomingPlans(unordered, "2026-10-28", { day: "2026-10-28", meal: "lunch" });
-    expect(plans.recipes).toEqual(new Map([["curry", ["2026-10-29", "2026-11-02"]]]));
+    expect(plans).toEqual(new Map([["curry", ["2026-10-29", "2026-11-02"]]]));
   });
 });
 

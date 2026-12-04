@@ -20,29 +20,16 @@
   background: var(--accent-soft);
 }
 
-.selectedIcon {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  color: var(--accent);
-}
-
 .selectedName {
   flex: 1;
   min-width: 0;
   font-weight: 700;
 }
 
-.note,
-.cooked {
+.note {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-}
-
-.hint {
-  font-size: 13px;
-  color: var(--text-muted);
 }
 
 .heading {
@@ -109,11 +96,6 @@
 .planned {
   font-size: 13px;
   color: var(--text-muted);
-}
-
-.warning {
-  font-weight: 600;
-  color: var(--warning);
 }
 
 .optionTags {
