@@ -19,10 +19,11 @@ import { Button, IconButton } from "../../ui/Button";
 import { ConfirmSheet } from "../../ui/ConfirmSheet";
 import { EmptyState } from "../../ui/EmptyState";
 import { Input } from "../../ui/Field";
-import { ListGroup } from "../../ui/ListGroup";
+import { ListGroup, ListGroupSkeleton } from "../../ui/ListGroup";
 import { Page } from "../../ui/Page";
 import { PageHeader } from "../../ui/PageHeader";
 import { Sheet } from "../../ui/Sheet";
+import { Skeleton, SkeletonBar } from "../../ui/Skeleton";
 import { CardsSheet } from "../cards/CardsSheet";
 import { useCatalog } from "../ingredients/catalog";
 import { useSections } from "../settings/sections";
@@ -40,9 +41,16 @@ interface OpenItem {
 }
 
 export function ShoppingPage() {
-  const { items, range, loading } = useShopping();
-  const sections = useSections();
-  const { sectionOf } = useCatalog();
+  const shopping = useShopping();
+  const { items, range } = shopping;
+  const { sections, loading: sectionsLoading } = useSections();
+  // Wait for the store sections too: until they load, the default ones stand in and items in other
+  // sections would show under "No section" first, then jump to their own section.
+  const loading = shopping.loading || sectionsLoading;
+  const catalog = useCatalog();
+  const { sectionOf } = catalog;
+  // Adding needs the remembered and existing sections, or it would ask for a section it knows.
+  const canAdd = !loading && !catalog.loading;
   const [generateOpen, setGenerateOpen] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -59,7 +67,7 @@ export function ShoppingPage() {
   const addItem = (event: FormEvent) => {
     event.preventDefault();
     const parsed = parseIngredientLine(newItem);
-    if (!parsed.name) return;
+    if (!parsed.name || !canAdd) return;
     const sectionId = existingSection(sectionOf(parsed.name), sections);
     const id = addManualItem(parsed, sectionId);
     // Ask for the section of an ingredient that has none yet.
@@ -81,7 +89,12 @@ export function ShoppingPage() {
         autoFocus={isDesktop}
         enterKeyHint="done"
       />
-      <IconButton type="submit" label="Add item" className={s.addButton} disabled={!newItem.trim()}>
+      <IconButton
+        type="submit"
+        label="Add item"
+        className={s.addButton}
+        disabled={!canAdd || !newItem.trim()}
+      >
         <Plus />
       </IconButton>
     </form>
@@ -113,7 +126,13 @@ export function ShoppingPage() {
       <Page className={s.page}>
         {isDesktop && addForm}
 
-        {loading ? null : items.length === 0 ? (
+        {loading ? (
+          <Skeleton label="Loading the shopping list">
+            <SkeletonBar className={s.progressBar} />
+            <ListGroupSkeleton rows={3} />
+            <ListGroupSkeleton rows={4} />
+          </Skeleton>
+        ) : items.length === 0 ? (
           <EmptyState
             icon={<ShoppingCart />}
             title="No shopping list yet"

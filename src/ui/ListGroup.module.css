@@ -26,6 +26,12 @@
   text-transform: uppercase;
 }
 
+/* About as tall as the count badge next to a real title. */
+.titleBar {
+  width: 96px;
+  margin-block: var(--space-1);
+}
+
 .count {
   display: inline-grid;
   place-items: center;

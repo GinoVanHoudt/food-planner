@@ -1,6 +1,7 @@
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import s from "./ListGroup.module.css";
+import { SkeletonBar, SkeletonRows } from "./Skeleton";
 
 interface ListGroupProps {
   title: string;
@@ -25,5 +26,17 @@ export function ListGroup({ title, count, children }: ListGroupProps) {
       </h2>
       <ul>{children}</ul>
     </motion.section>
+  );
+}
+
+/** A placeholder in the shape of a ListGroup, for inside a `Skeleton`. */
+export function ListGroupSkeleton({ rows }: { rows: number }) {
+  return (
+    <div className={s.group}>
+      <div className={s.title}>
+        <SkeletonBar className={s.titleBar} />
+      </div>
+      <SkeletonRows count={rows} />
+    </div>
   );
 }

@@ -23,10 +23,13 @@ const DEFAULT_SECTIONS: Section[] = [
 const sectionsRef = () => doc(db, "settings", "sections");
 const sectionsStore = liveDocument<{ sections: Section[] }>(sectionsRef);
 
-/** Store sections in walking order. Falls back to defaults until they are first edited. */
-export function useSections(): Section[] {
-  const { data } = useLive(sectionsStore);
-  return data?.sections ?? DEFAULT_SECTIONS;
+/**
+ * Store sections in walking order. Falls back to defaults until they are first edited, so wait for
+ * `loading` before showing or saving them: the defaults also stand in while the saved ones load.
+ */
+export function useSections(): { sections: Section[]; loading: boolean } {
+  const { data, loading } = useLive(sectionsStore);
+  return { sections: data?.sections ?? DEFAULT_SECTIONS, loading };
 }
 
 export function saveSections(sections: Section[]) {

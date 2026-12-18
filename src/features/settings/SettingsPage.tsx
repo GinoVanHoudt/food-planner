@@ -6,6 +6,7 @@ import { Chip, ChipRow } from "../../ui/Chip";
 import { Card, Page } from "../../ui/Page";
 import { PageHeader } from "../../ui/PageHeader";
 import { OrderedListEditor } from "../../ui/OrderedListEditor";
+import { Skeleton, SkeletonRows } from "../../ui/Skeleton";
 import { useAuth } from "../auth/useAuth";
 import { setAlwaysAtHome, useCatalog } from "../ingredients/catalog";
 import { useInstallPrompt } from "../pwa/useInstallPrompt";
@@ -23,7 +24,7 @@ export function SettingsPage() {
   const { user, signOut } = useAuth();
   const install = useInstallPrompt();
   const theme = useTheme();
-  const sections = useSections();
+  const { sections, loading: sectionsLoading } = useSections();
   const { alwaysAtHome } = useCatalog();
 
   return (
@@ -37,12 +38,19 @@ export function SettingsPage() {
                 Drag the sections into the order you walk through your store. The shopping list
                 follows this order.
               </p>
-              <OrderedListEditor
-                items={sections}
-                onSave={saveSections}
-                noun="section"
-                placeholder={NEW_SECTION_PLACEHOLDER}
-              />
+              {/* Not before they load: an edit would save the defaults over the saved sections. */}
+              {sectionsLoading ? (
+                <Skeleton label="Loading the store sections">
+                  <SkeletonRows count={5} boxed />
+                </Skeleton>
+              ) : (
+                <OrderedListEditor
+                  items={sections}
+                  onSave={saveSections}
+                  noun="section"
+                  placeholder={NEW_SECTION_PLACEHOLDER}
+                />
+              )}
             </Card>
             <Card title="Always at home">
               <p className={s.hint}>

@@ -36,9 +36,10 @@ export function GenerateSheet({ open, onClose, onCreated }: GenerateSheetProps) 
   const recipes = useRecipes();
   const catalog = useCatalog();
   const shopping = useShopping();
-  const sections = useSections();
+  const { sections, loading: sectionsLoading } = useSections();
   // The current list must be loaded, or its generated items would not be replaced.
-  const loading = plan.loading || recipes.loading || catalog.loading || shopping.loading;
+  const loading =
+    plan.loading || recipes.loading || catalog.loading || shopping.loading || sectionsLoading;
 
   const { sectionOf: catalogSection, isAlwaysAtHome } = catalog;
   const result = useMemo(

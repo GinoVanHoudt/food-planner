@@ -40,6 +40,12 @@
   color: var(--text-muted);
 }
 
+/* Stands in for the progress line while the list loads. */
+.progressBar {
+  width: 88px;
+  margin-block: var(--space-1);
+}
+
 .done {
   display: flex;
   flex-direction: column;
