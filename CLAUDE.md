@@ -47,8 +47,12 @@ UI changes can be tested end-to-end without touching the real data:
 3. Start the dev server with the Browser pane: `preview_start` with the `dev-emulators`
    configuration in `.claude/launch.json` (`vp run dev:emulators` on port 5173).
 4. Sign in with **Sign in as test account (emulator)** (`signInForTesting`: an unsigned Google
-   credential the auth emulator accepts). The Google popup does not work in the Browser pane: it
-   opens in the same tab and never returns.
+   credential the auth emulator accepts), typing the email you seeded in the **Test account
+   email** field. The Google popup does not work in the Browser pane: it opens in the same tab
+   and never returns. The Browser pane keeps the sign-in from an earlier emulator run, and that
+   user is gone once the emulators restart. The app still looks signed in, but the token
+   refresh fails (`securetoken…/token → 400`) and writes only reach the local cache. So after
+   every emulator start, sign out in Settings first if the app opens signed in.
 5. Show the Browser pane (`show_pane` "preview") before taking screenshots: in a hidden pane
    animations stall, so screenshots lag behind the DOM. `get_page_text` and `find` are reliable.
 
@@ -86,7 +90,10 @@ src/
   `shopping/amountEdit.ts`, `cards/barcode.ts`, `recipes/input.ts`, `recipes/filter.ts`,
   `ingredients/lookup.ts`, `pwa/platform.ts`, `auth/errors.ts`. Use `import type` for types from
   data modules. Logic in components and hooks goes in these modules (with a `*.test.ts` next to
-  them), so the components only wire state to it.
+  them), so the components only wire state to it. That includes a hook's state transitions
+  (a draft being typed, when to save, resetting when the item changes): write them as pure
+  functions over a state object, as `shopping/amountEdit.ts` does (`draftFor`, `typeAmount`,
+  `saveAmount`), and keep the hook to `useState` plus calls to them.
 - **Ingredient catalog** entries are keyed by `ingredientKey`, so they match recipe ingredients and
   shopping items by name. They remember the store section and whether the ingredient is `always` at
   home (salt, olive oil): generated lists leave those out. Items are marked from the shopping item
