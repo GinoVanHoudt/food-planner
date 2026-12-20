@@ -2,8 +2,9 @@ import { Pencil } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { cx } from "../../lib/cx";
-import { capitalize, formatAmounts } from "../../lib/units";
+import { capitalize } from "../../lib/units";
 import { IconButton } from "../../ui/Button";
+import { formatItemAmounts } from "./amountEdit";
 import s from "./ItemRow.module.css";
 import { setChecked, type ShoppingItem } from "./shopping";
 
@@ -70,7 +71,7 @@ export function ItemRow({ item, onOptions }: ItemRowProps) {
               <span className={s.sources}>{item.sources.map(capitalize).join(", ")}</span>
             )}
           </span>
-          <span className={s.amount}>{formatAmounts(item.amounts)}</span>
+          <span className={s.amount}>{formatItemAmounts(item.amounts)}</span>
         </button>
         <IconButton label={`Edit ${item.name}`} onClick={onOptions}>
           <Pencil />

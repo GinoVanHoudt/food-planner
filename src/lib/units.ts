@@ -99,9 +99,18 @@ export function parseQuantity(text: string): number | null {
   return Number.isFinite(value) && value >= 0 ? value : null;
 }
 
+/** A typed quantity after `expandFractions`: "2", "1,5", "1/2" or "1 1/2". */
+const QUANTITY = String.raw`\d+(?:[.,]\d+)?(?:\s+\d+\/\d+|\/\d+)?`;
+const INGREDIENT_LINE = new RegExp(String.raw`^\s*(${QUANTITY})\s*(.*)$`);
+/**
+ * One typed amount: a quantity, a unit, or both ("120 g", "120g", "3", "pinch", "2 fl oz"). Units
+ * are free text starting with a letter, like the unit field of a recipe.
+ */
+const AMOUNT = new RegExp(String.raw`^(${QUANTITY})?\s*(\p{L}.*)?$`, "u");
+
 /** Parses free text like "200 g onions", "2kg potatoes", "3 eggs" or "salt". The name is cleaned. */
 export function parseIngredientLine(line: string): Ingredient {
-  const match = /^\s*(\d+(?:[.,]\d+)?(?:\s+\d+\/\d+|\/\d+)?)\s*(.*)$/.exec(expandFractions(line));
+  const match = INGREDIENT_LINE.exec(expandFractions(line));
   if (!match) return { name: cleanName(line), quantity: null, unit: "" };
   const quantity = parseQuantity(match[1]);
   const rest = match[2].trim();
@@ -134,26 +143,53 @@ export function addAmounts(amounts: Amount[]): Amount[] {
   return [...totals].map(([unit, quantity]) => ({ quantity, unit }));
 }
 
+/**
+ * Parses typed amounts like "120 g", "1,5kg", "3", "pinch" or "400 g + 2 pcs" (as `formatAmounts`
+ * shows them) into base units, adding up amounts in the same unit. Empty text is no amount; returns
+ * null when a part is not an amount.
+ */
+export function parseAmounts(text: string): Amount[] | null {
+  const amounts: Amount[] = [];
+  for (const part of text.split("+")) {
+    const cleaned = expandFractions(part);
+    if (!cleaned) continue;
+    const match = AMOUNT.exec(cleaned);
+    if (!match || (!match[1] && !match[2])) return null;
+    const quantity = match[1] ? parseQuantity(match[1]) : null;
+    if (match[1] && quantity === null) return null;
+    amounts.push({ quantity, unit: normalizeUnit(match[2] ?? "") });
+  }
+  return addAmounts(amounts);
+}
+
 /** The amounts of a typed line like "2 l milk" (in base units), or none for just "milk". */
 export function toAmounts({ quantity, unit }: Amount): Amount[] {
   return quantity === null ? [] : addAmounts([{ quantity, unit }]);
 }
 
-export function formatQuantity(quantity: number): string {
-  return String(Math.round(quantity * 100) / 100);
+export function formatQuantity(quantity: number, decimals = 2): string {
+  const factor = 10 ** decimals;
+  return String(Math.round(quantity * factor) / factor);
 }
 
-/** e.g. "400 g", "1.5 kg", "2", "pinch". Large gram / millilitre amounts switch to kg / l. */
-export function formatAmount({ quantity, unit }: Amount): string {
+/**
+ * e.g. "400 g", "1.5 kg", "2", "pinch". Large gram / millilitre amounts switch to kg / l, with
+ * `kgDecimals` decimals: 3 shows every gram ("1.203 kg").
+ */
+export function formatAmount({ quantity, unit }: Amount, kgDecimals = 2): string {
   if (quantity === null) return unit;
   const normalized = normalizeUnit(unit);
-  if (normalized === "g" && quantity >= 1000) return `${formatQuantity(quantity / 1000)} kg`;
-  if (normalized === "ml" && quantity >= 1000) return `${formatQuantity(quantity / 1000)} l`;
+  const thousands = formatQuantity(quantity / 1000, kgDecimals);
+  if (normalized === "g" && quantity >= 1000) return `${thousands} kg`;
+  if (normalized === "ml" && quantity >= 1000) return `${thousands} l`;
   return unit ? `${formatQuantity(quantity)} ${unit}` : formatQuantity(quantity);
 }
 
-export function formatAmounts(amounts: Amount[]): string {
-  return amounts.map(formatAmount).filter(Boolean).join(" + ");
+export function formatAmounts(amounts: Amount[], kgDecimals = 2): string {
+  return amounts
+    .map((amount) => formatAmount(amount, kgDecimals))
+    .filter(Boolean)
+    .join(" + ");
 }
 
 /**

@@ -9,6 +9,7 @@ import {
   ingredientKey,
   isCountable,
   normalizeUnit,
+  parseAmounts,
   parseIngredientLine,
   parseQuantity,
   scaleAmount,
@@ -262,6 +263,14 @@ describe("formatAmount", () => {
     expect(formatAmount({ quantity: 2000, unit: "ml" })).toBe("2 l");
   });
 
+  it("rounds kg / l to 2 decimals, or to the given number", () => {
+    expect(formatAmount({ quantity: 1203, unit: "g" })).toBe("1.2 kg");
+    expect(formatAmount({ quantity: 1203, unit: "g" }, 3)).toBe("1.203 kg");
+    expect(formatAmount({ quantity: 1250, unit: "ml" }, 3)).toBe("1.25 l");
+    expect(formatAmount({ quantity: 120.456, unit: "g" }, 3)).toBe("120.46 g");
+    expect(formatAmounts([{ quantity: 1203, unit: "g" }], 3)).toBe("1.203 kg");
+  });
+
   it("formats unitless and quantity-less amounts", () => {
     expect(formatAmount({ quantity: 2, unit: "" })).toBe("2");
     expect(formatAmount({ quantity: null, unit: "pinch" })).toBe("pinch");
@@ -302,6 +311,73 @@ describe("toAmounts", () => {
       { quantity: 3, unit: "cans" },
     ]);
     expect(toAmounts(parseIngredientLine("milk"))).toEqual([]);
+  });
+});
+
+describe("parseAmounts", () => {
+  it.each([
+    ["120 g", [{ quantity: 120, unit: "g" }]],
+    ["120g", [{ quantity: 120, unit: "g" }]],
+    ["1,5 kg", [{ quantity: 1500, unit: "g" }]],
+    ["1.2 kg", [{ quantity: 1200, unit: "g" }]],
+    ["½ l", [{ quantity: 500, unit: "ml" }]],
+    ["1 1/2 tbsp", [{ quantity: 1.5, unit: "tbsp" }]],
+    ["3", [{ quantity: 3, unit: "" }]],
+    ["2 Tins", [{ quantity: 2, unit: "cans" }]],
+    ["2 tbsp.", [{ quantity: 2, unit: "tbsp" }]],
+    ["pinch", [{ quantity: null, unit: "pinch" }]],
+    ["2 handfuls", [{ quantity: 2, unit: "handfuls" }]],
+    ["2 fl oz", [{ quantity: 2, unit: "fl oz" }]],
+    ["To taste", [{ quantity: null, unit: "to taste" }]],
+    ["0 g", [{ quantity: 0, unit: "g" }]],
+    ["  150 g  ", [{ quantity: 150, unit: "g" }]],
+  ])("reads %j", (text, expected) => {
+    expect(parseAmounts(text)).toEqual(expected);
+  });
+
+  it("splits on + and adds up the same unit", () => {
+    expect(parseAmounts("400 g + 2 pcs")).toEqual([
+      { quantity: 400, unit: "g" },
+      { quantity: 2, unit: "pcs" },
+    ]);
+    expect(parseAmounts("500 g + 1 kg+2")).toEqual([
+      { quantity: 1500, unit: "g" },
+      { quantity: 2, unit: "" },
+    ]);
+  });
+
+  it.each(["", "   ", "+", " + "])("reads %j as no amount", (text) => {
+    expect(parseAmounts(text)).toEqual([]);
+  });
+
+  it("skips empty parts", () => {
+    expect(parseAmounts("120 g +")).toEqual([{ quantity: 120, unit: "g" }]);
+  });
+
+  it.each(["-5 g", "2 3", "1/0 g", "1.2.3 kg", ".", "?", "120 g + ?"])("rejects %j", (text) => {
+    expect(parseAmounts(text)).toBeNull();
+  });
+
+  it.each([
+    [[{ quantity: 1200, unit: "g" }]],
+    [
+      [
+        { quantity: 400, unit: "g" },
+        { quantity: 2, unit: "pcs" },
+      ],
+    ],
+    [[{ quantity: null, unit: "pinch" }]],
+    [[{ quantity: 1500, unit: "ml" }]],
+    [[{ quantity: 1203, unit: "g" }]],
+    [
+      [
+        { quantity: 400, unit: "g" },
+        { quantity: 2, unit: "fl oz" },
+      ],
+    ],
+    [[]],
+  ])("reads back what formatAmounts shows (with every gram) for %j", (amounts) => {
+    expect(parseAmounts(formatAmounts(amounts, 3))).toEqual(amounts);
   });
 });
 

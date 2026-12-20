@@ -83,10 +83,10 @@ src/
   Create ids client-side with `doc(collection(...))` instead of `addDoc`.
 - **Pure logic stays Firebase-free** so it can be unit-tested: `lib/dates.ts`, `lib/units.ts`,
   `lib/group.ts`, `lib/list.ts`, `planner/types.ts`, `shopping/buildList.ts`,
-  `cards/barcode.ts`, `recipes/input.ts`, `recipes/filter.ts`, `ingredients/lookup.ts`,
-  `pwa/platform.ts`, `auth/errors.ts`. Use `import type` for types from data modules. Logic in
-  components and hooks goes in these modules (with a `*.test.ts` next to them), so the components
-  only wire state to it.
+  `shopping/amountEdit.ts`, `cards/barcode.ts`, `recipes/input.ts`, `recipes/filter.ts`,
+  `ingredients/lookup.ts`, `pwa/platform.ts`, `auth/errors.ts`. Use `import type` for types from
+  data modules. Logic in components and hooks goes in these modules (with a `*.test.ts` next to
+  them), so the components only wire state to it.
 - **Ingredient catalog** entries are keyed by `ingredientKey`, so they match recipe ingredients and
   shopping items by name. They remember the store section and whether the ingredient is `always` at
   home (salt, olive oil): generated lists leave those out. Items are marked from the shopping item
